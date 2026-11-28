@@ -22,7 +22,7 @@ CONF_UPCOMING_DAYS = "upcoming_days"
 CONF_OVERDUE_DAYS = "overdue_days"
 CONF_HIDE_TAGS = "hide_tags"
 CONF_ONLY_ACCOUNTS = "only_accounts"
-CONF_EXCLUDE_UNBALANCED_VIRTUAL = "exclude_unbalanced_virtual"
+CONF_REAL_ONLY = "real_only"
 
 DEFAULT_SCAN_INTERVAL = 300  # seconds
 MIN_SCAN_INTERVAL = 30

@@ -30,7 +30,7 @@ from .const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
     CONF_CURRENCY,
-    CONF_EXCLUDE_UNBALANCED_VIRTUAL,
+    CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
     CONF_NAME,
@@ -97,7 +97,7 @@ def default_options(accounts: list[str]) -> dict[str, Any]:
         CONF_OVERDUE_DAYS: DEFAULT_OVERDUE_DAYS,
         CONF_HIDE_TAGS: [],
         CONF_ONLY_ACCOUNTS: [],
-        CONF_EXCLUDE_UNBALANCED_VIRTUAL: False,
+        CONF_REAL_ONLY: False,
     }
 
 
@@ -220,7 +220,7 @@ class HledgerOptionsFlow(OptionsFlow):
                     CONF_OVERDUE_DAYS: int(user_input[CONF_OVERDUE_DAYS]),
                     CONF_HIDE_TAGS: [t.strip() for t in user_input.get(CONF_HIDE_TAGS, []) if t.strip()],
                     CONF_ONLY_ACCOUNTS: list(user_input.get(CONF_ONLY_ACCOUNTS, [])),
-                    CONF_EXCLUDE_UNBALANCED_VIRTUAL: user_input[CONF_EXCLUDE_UNBALANCED_VIRTUAL],
+                    CONF_REAL_ONLY: user_input[CONF_REAL_ONLY],
                 }
             )
         try:
@@ -250,7 +250,7 @@ class HledgerOptionsFlow(OptionsFlow):
                     ),
                     vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _multi_select(names),
                     vol.Required(
-                        CONF_EXCLUDE_UNBALANCED_VIRTUAL, default=opts[CONF_EXCLUDE_UNBALANCED_VIRTUAL]
+                        CONF_REAL_ONLY, default=opts[CONF_REAL_ONLY]
                     ): BooleanSelector(),
                 }
             ),

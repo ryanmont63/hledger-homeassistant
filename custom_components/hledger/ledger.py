@@ -201,15 +201,18 @@ def balances(
     accounts: list[str],
     today: date,
     commodity: str,
-    exclude_unbalanced_virtual: bool,
+    real_only: bool,
 ) -> dict[str, Balance]:
-    """Inclusive balance of each account as of today, in the main commodity."""
+    """Inclusive balance of each account as of today, in the main commodity.
+
+    real_only leaves out every virtual posting, (…) and […], like hledger's --real.
+    """
     sums = {a: {"state": ZERO, "cleared": ZERO, "uncleared": ZERO, "scheduled": ZERO, "other": {}} for a in accounts}
     for t in journal.transactions:
         if t.generated:
             continue
         for p in t.postings:
-            if exclude_unbalanced_virtual and p.virtual == "unbalanced":
+            if real_only and p.virtual != "no":
                 continue
             for selected in accounts:
                 if not account_matches(p.account, selected):
@@ -236,11 +239,12 @@ def balances(
     }
 
 
-def reproduce_command(account: str, today: date) -> str:
+def reproduce_command(account: str, today: date, real_only: bool = False) -> str:
     """The hledger command that prints the same balance as the sensor."""
     pattern = "^" + re.escape(account) + "(:|$)"
     tomorrow = (today + timedelta(days=1)).isoformat()
-    return f"hledger bal -e {tomorrow} -N --depth {account.count(':') + 1} {shlex.quote(pattern)}"
+    real = " --real" if real_only else ""
+    return f"hledger bal -e {tomorrow} -N --depth {account.count(':') + 1}{real} {shlex.quote(pattern)}"
 
 
 # --- item lists ----------------------------------------------------------------------------

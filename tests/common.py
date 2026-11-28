@@ -8,7 +8,7 @@ from custom_components.hledger.const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
     CONF_CURRENCY,
-    CONF_EXCLUDE_UNBALANCED_VIRTUAL,
+    CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
     CONF_NAME,
@@ -48,7 +48,7 @@ def make_entry(hass, person=None, **options) -> MockConfigEntry:
         options={
             CONF_ACCOUNTS: ["assets:checking", "expenses:food"], CONF_SCAN_INTERVAL: 300,
             CONF_EXPENSE_PREFIX: "expenses", CONF_UPCOMING_DAYS: 7, CONF_OVERDUE_DAYS: 30,
-            CONF_HIDE_TAGS: [], CONF_ONLY_ACCOUNTS: [], CONF_EXCLUDE_UNBALANCED_VIRTUAL: False,
+            CONF_HIDE_TAGS: [], CONF_ONLY_ACCOUNTS: [], CONF_REAL_ONLY: False,
             **options,
         },
     )

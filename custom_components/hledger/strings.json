@@ -68,7 +68,7 @@
           "overdue_days": "Overdue window",
           "hide_tags": "Hide transactions with these tags",
           "only_accounts": "Only list transactions touching these accounts",
-          "exclude_unbalanced_virtual": "Leave out unbalanced virtual postings"
+          "real_only": "Real postings only"
         },
         "data_description": {
           "expense_prefix": "Postings to this account and its subaccounts make up a transaction's cost.",
@@ -76,7 +76,7 @@
           "overdue_days": "Uncleared transactions before today, going back this many days. 0 = no limit.",
           "hide_tags": "Applies to the upcoming and overdue lists.",
           "only_accounts": "Applies to the upcoming and overdue lists. Empty = all.",
-          "exclude_unbalanced_virtual": "Postings in (parentheses), like hledger's --real for those postings."
+          "real_only": "Leave out virtual postings, (…) and […], like hledger's --real."
         }
       }
     },

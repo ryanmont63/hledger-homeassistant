@@ -85,7 +85,11 @@ async def test_writable(client, aioclient_mock, status, expected):
     aioclient_mock.put(f"{URL}/add", status=status)
     assert await client.writable() is expected
     method, url, data, _headers = aioclient_mock.mock_calls[-1]
-    assert (method, str(url), data) == ("PUT", f"{URL}/add", b"{}")
+    assert (method, str(url)) == ("PUT", f"{URL}/add")
+    # The probe body must not even be JSON, so no hledger version could ever
+    # accept it as a transaction.
+    with pytest.raises(ValueError):
+        json.loads(data)
 
 
 async def test_writable_connection_error_is_none(client, aioclient_mock):

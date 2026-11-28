@@ -95,8 +95,9 @@ captured from hledger 1.52.4 and 1.99.x.
   (verified: includes subaccounts and the parent's own postings, excludes
   look-alike siblings such as `expenses:foodtruck` and future-dated entries).
   This exact string is the sensor's `hledger_command` attribute.
-- **Virtual postings:** included (hledger default). Option to exclude
-  unbalanced virtual `(…)` postings, read from `preal` or `ptype`.
+- **Virtual postings:** included (hledger default). Option *real postings only*
+  leaves out all virtual postings, `(…)` and `[…]`, exactly like hledger's `--real`
+  (and the sensor's command then includes `--real`). Kind read from `preal` or `ptype`.
 - **Commodities:** each entry has one *main commodity*, the one the sensors
   report. Other commodities in an account appear in an attribute and never
   get added in.
@@ -227,7 +228,7 @@ Duplicate guard: the same URL can't be added twice.
 - Overdue window: days back, default 30, range 1–3650, or 0 for no limit.
 - Hide from upcoming/overdue: transactions with these tags (list); only these
   accounts (list, optional).
-- Exclude unbalanced virtual postings: default off.
+- Real postings only (hledger's `--real`): default off.
 
 ## Per-user setup
 

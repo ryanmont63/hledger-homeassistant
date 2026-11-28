@@ -12,7 +12,7 @@ from custom_components.hledger.const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
     CONF_CURRENCY,
-    CONF_EXCLUDE_UNBALANCED_VIRTUAL,
+    CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
     CONF_NAME,
@@ -82,7 +82,7 @@ async def test_happy_path(hass, aioclient_mock):
         CONF_OVERDUE_DAYS: 30,
         CONF_HIDE_TAGS: [],
         CONF_ONLY_ACCOUNTS: [],
-        CONF_EXCLUDE_UNBALANCED_VIRTUAL: False,
+        CONF_REAL_ONLY: False,
     }
     assert result["result"].unique_id == URL
 
@@ -200,7 +200,7 @@ def make_entry(hass) -> MockConfigEntry:
         options={
             CONF_ACCOUNTS: ["assets"], CONF_SCAN_INTERVAL: 300, CONF_EXPENSE_PREFIX: "expenses",
             CONF_UPCOMING_DAYS: 7, CONF_OVERDUE_DAYS: 30, CONF_HIDE_TAGS: [], CONF_ONLY_ACCOUNTS: [],
-            CONF_EXCLUDE_UNBALANCED_VIRTUAL: False,
+            CONF_REAL_ONLY: False,
         },
     )
     entry.add_to_hass(hass)
@@ -215,7 +215,7 @@ NEW_OPTIONS = {
     CONF_OVERDUE_DAYS: 0,
     CONF_HIDE_TAGS: ["bill"],
     CONF_ONLY_ACCOUNTS: ["assets:checking"],
-    CONF_EXCLUDE_UNBALANCED_VIRTUAL: True,
+    CONF_REAL_ONLY: True,
 }
 
 

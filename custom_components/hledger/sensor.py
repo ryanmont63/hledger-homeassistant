@@ -16,7 +16,7 @@ from .const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
     CONF_CURRENCY,
-    CONF_EXCLUDE_UNBALANCED_VIRTUAL,
+    CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
     CONF_ONLY_ACCOUNTS,
@@ -79,7 +79,7 @@ class BalanceSensor(HledgerEntity, SensorEntity):
             [self.account],
             data.today,
             _commodity(self.coordinator),
-            opts.get(CONF_EXCLUDE_UNBALANCED_VIRTUAL, False),
+            opts.get(CONF_REAL_ONLY, False),
         )[self.account]
 
     @property
@@ -108,7 +108,11 @@ class BalanceSensor(HledgerEntity, SensorEntity):
             "uncleared": self._num(b.uncleared),
             "scheduled": self._num(b.scheduled),
             "other_commodities": {c: ledger.to_number(q, c, journal) for c, q in b.other.items()},
-            "hledger_command": ledger.reproduce_command(self.account, self.coordinator.data.today),
+            "hledger_command": ledger.reproduce_command(
+                self.account,
+                self.coordinator.data.today,
+                self.coordinator.config_entry.options.get(CONF_REAL_ONLY, False),
+            ),
             "person": self.person,
         }
 

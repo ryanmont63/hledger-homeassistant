@@ -174,7 +174,7 @@ journal.
 | Overdue window | 30 days | 0–3650; 0 = no limit |
 | Hide transactions with these tags | none | applies to the upcoming and overdue lists |
 | Only list transactions touching these accounts | all | applies to the upcoming and overdue lists |
-| Leave out unbalanced virtual postings | off | `(account)` postings |
+| Real postings only | off | leaves out virtual `(…)` and `[…]` postings, like hledger's `--real`; the `hledger_command` includes `--real` |
 
 If a selected account disappears from your journal (renamed or removed), its
 sensor becomes unavailable and a repair appears under **Settings → Repairs**

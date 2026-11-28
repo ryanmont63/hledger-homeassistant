@@ -83,13 +83,14 @@ class HledgerWebClient:
     async def writable(self) -> bool | None:
         """Whether the server accepts writes, without writing anything.
 
-        An empty JSON object is not a valid transaction: hledger-web answers
-        400 when writes are allowed and 403 under --allow=view. Anything else
-        (other status, no connection) is unknown.
+        The body isn't even JSON, so no hledger version could accept it as a
+        transaction: hledger-web answers 400 when writes are allowed and 403
+        under --allow=view. Anything else (other status, no connection) is
+        unknown.
         """
         try:
             status, _ = await self._request(
-                "PUT", "/add", data=b"{}", headers={"Content-Type": "application/json"}
+                "PUT", "/add", data=b"x", headers={"Content-Type": "application/json"}
             )
         except CannotConnect:
             return None

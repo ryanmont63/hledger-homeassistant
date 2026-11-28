@@ -114,10 +114,19 @@ def test_balances(journal):
     assert got["assets:euro"].other == {"EUR": D("87.50")}
 
 
-def test_balances_exclude_unbalanced_virtual(j152):
-    got = ledger.balances(j152, ["budget:tracking", "assets:checking"], TODAY, "$", True)
+def test_balances_real_only_matches_hledger_real(j152):
+    """real_only leaves out all virtual postings, like `hledger bal --real` ($1,352.80 for checking)."""
+    got = ledger.balances(j152, ["budget:tracking", "assets:checking", "assets:reserved"], TODAY, "$", True)
     assert got["budget:tracking"].state == 0
-    assert got["assets:checking"].state == D("1412.80")
+    assert got["assets:reserved"].state == 0
+    assert got["assets:checking"].state == D("1352.80")
+
+
+def test_reproduce_command_real():
+    assert (
+        ledger.reproduce_command("assets:checking", TODAY, real_only=True)
+        == "hledger bal -e 2026-11-29 -N --depth 2 --real '^assets:checking(:|$)'"
+    )
 
 
 def test_balance_main_commodity_absent(j152):
