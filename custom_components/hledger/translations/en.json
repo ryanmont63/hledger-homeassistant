@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to hledger-web",
+        "description": "Start hledger-web next to your journal with `hledger-web --serve-api --allow=view --host <address>` and enter its address.",
+        "data": {
+          "url": "hledger-web address",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "For example http://192.168.1.20:5000",
+          "username": "Only if hledger-web is behind a proxy that asks for a login",
+          "password": "Only if hledger-web is behind a proxy that asks for a login"
+        }
+      },
+      "writable": {
+        "title": "This server accepts changes",
+        "description": "This hledger-web lets anyone who can reach it add transactions to your journal. Home Assistant only reads, so restart hledger-web with `--allow=view` to make it read-only.",
+        "menu_options": {
+          "journal": "Continue anyway",
+          "user": "Back"
+        }
+      },
+      "journal": {
+        "title": "Whose journal is this?",
+        "data": {
+          "person": "Person",
+          "name": "Name",
+          "commodity": "Main commodity",
+          "currency": "Currency code"
+        },
+        "data_description": {
+          "person": "Optional. Links these entities to a person in Home Assistant.",
+          "name": "Used for the device and entity names, e.g. sensor.ryan_expenses_food. Defaults to the person's name.",
+          "commodity": "Balances are reported in this commodity; others are shown separately.",
+          "currency": "ISO code for the main commodity, e.g. USD for $"
+        }
+      },
+      "accounts": {
+        "title": "Accounts",
+        "description": "Each account you pick becomes a balance sensor, including its subaccounts. You can change this later.",
+        "data": {
+          "accounts": "Accounts"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Can't reach that address.",
+      "not_hledger_web": "Something answered, but it isn't hledger-web's JSON API. Is it started with --serve-api or --serve?",
+      "invalid_data": "hledger-web answered, but its transactions couldn't be read."
+    },
+    "abort": {
+      "already_configured": "This hledger-web is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "hledger options",
+        "data": {
+          "accounts": "Balance sensor accounts",
+          "scan_interval": "Refresh every",
+          "expense_prefix": "Expense account prefix",
+          "upcoming_days": "Upcoming window",
+          "overdue_days": "Overdue window",
+          "hide_tags": "Hide transactions with these tags",
+          "only_accounts": "Only list transactions touching these accounts",
+          "exclude_unbalanced_virtual": "Leave out unbalanced virtual postings"
+        },
+        "data_description": {
+          "expense_prefix": "Postings to this account and its subaccounts make up a transaction's cost.",
+          "upcoming_days": "Uncleared transactions from today through this many days ahead. 0 = today only.",
+          "overdue_days": "Uncleared transactions before today, going back this many days. 0 = no limit.",
+          "hide_tags": "Applies to the upcoming and overdue lists.",
+          "only_accounts": "Applies to the upcoming and overdue lists. Empty = all.",
+          "exclude_unbalanced_virtual": "Postings in (parentheses), like hledger's --real for those postings."
+        }
+      }
+    },
+    "abort": {
+      "cannot_connect": "Can't reach hledger-web right now, so the account list can't be loaded. Try again when it's running."
+    }
+  }
+}
