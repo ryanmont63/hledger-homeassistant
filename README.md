@@ -133,12 +133,12 @@ days_until: 2            # negative when overdue
 status: pending          # pending (!) or unmarked
 code: ""
 description: "Lender | armchair"
-payee: Lender
-note: armchair
+payee: Lender            # with no description: the name tag's value, else
+note: armchair           #   the first non-asset account, else the first account
 comment: "Recurring:Lender"
 tags: {Recurring: Lender}
 forecast: false          # true for ~ periodic transactions (needs --forecast)
-cost: 31.12              # postings under the expense prefix, main commodity
+cost: 31.12              # see the cost option; main commodity
 postings:
   - account: assets:bank:check
     amount: -31.12
@@ -171,7 +171,10 @@ journal.
 |---|---|---|
 | Balance sensor accounts | chosen at setup | removing one deletes its sensor |
 | Refresh every | 300 s | 30 s to 1 day |
-| Expense account prefix | `expenses` | what counts toward an item's `cost` |
+| Measure a transaction's cost as | Expense postings | or *Money leaving an account* |
+| Expense account prefix | `expenses` | for *Expense postings*: postings here and in subaccounts make up `cost` |
+| Account the money leaves | none | for *Money leaving an account*, e.g. your checking account; virtual postings don't count, money coming in counts negative |
+| Name tag | none | for transactions with no description: use this tag's value as the name (e.g. `Recurring`) |
 | Upcoming window | 7 days | 0–365; 0 = today only |
 | Overdue window | 30 days | 0–3650; 0 = no limit |
 | Hide transactions with these tags | none | applies to the upcoming and overdue lists |

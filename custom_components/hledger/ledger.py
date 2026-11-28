@@ -90,6 +90,9 @@ class ListFilter:
     expense_prefix: str
     hide_tags: frozenset[str]
     only_accounts: tuple[str, ...]
+    name_tag: str = ""  # tag whose value names a transaction with no description
+    cost_mode: str = "expenses"  # "expenses" | "outflow"
+    cost_account: str = ""  # for "outflow": money leaving this account (and subaccounts)
 
 
 # --- parsing -----------------------------------------------------------------------
@@ -262,15 +265,43 @@ def _iso(d: date | None) -> str | None:
     return d.isoformat() if d else None
 
 
-def _cost(t: Txn, prefix: str, commodity: str) -> Decimal:
+def _cost(t: Txn, flt: ListFilter, commodity: str) -> Decimal:
+    """What a transaction is expected to cost, in the main commodity.
+
+    "expenses": the sum of postings under the expense prefix.
+    "outflow": money leaving cost_account (and its subaccounts), counting only
+    real postings, since virtual ones don't move money. Money coming in counts
+    negative.
+    """
+    if flt.cost_mode == "outflow":
+        return -sum(
+            (
+                p.amounts.get(commodity, ZERO)
+                for p in t.postings
+                if p.virtual == "no" and account_matches(p.account, flt.cost_account)
+            ),
+            ZERO,
+        )
     return sum(
-        (p.amounts.get(commodity, ZERO) for p in t.postings if account_matches(p.account, prefix)),
+        (p.amounts.get(commodity, ZERO) for p in t.postings if account_matches(p.account, flt.expense_prefix)),
         ZERO,
     )
 
 
+def _name(t: Txn, flt: ListFilter) -> str:
+    """Description; else the named tag's value; else the first non-asset account; else the first account."""
+    if t.description:
+        return t.description
+    if flt.name_tag and t.tags.get(flt.name_tag):
+        return t.tags[flt.name_tag]
+    for p in t.postings:
+        if not account_matches(p.account, "assets"):
+            return p.account
+    return t.postings[0].account if t.postings else ""
+
+
 def _item(t: Txn, today: date, commodity: str, flt: ListFilter, journal: Journal) -> dict:
-    description = t.description or (t.postings[0].account if t.postings else "")
+    description = _name(t, flt)
     payee, sep, note = description.partition("|")
     return {
         "id": f"{t.file}:{t.line}" + (f":{t.date.isoformat()}" if t.generated else ""),
@@ -285,7 +316,7 @@ def _item(t: Txn, today: date, commodity: str, flt: ListFilter, journal: Journal
         "comment": t.comment,
         "tags": dict(t.tags),
         "forecast": t.generated,
-        "cost": to_number(_cost(t, flt.expense_prefix, commodity), commodity, journal),
+        "cost": to_number(_cost(t, flt, commodity), commodity, journal),
         "postings": [
             {
                 "account": p.account,
@@ -337,7 +368,7 @@ def _item_list(
             len(selected), ITEM_CEILING, option,
         )
         selected = selected[:ITEM_CEILING]
-    total = sum((_cost(t, flt.expense_prefix, commodity) for t in selected), ZERO)
+    total = sum((_cost(t, flt, commodity) for t in selected), ZERO)
     return ItemList(
         items=[_item(t, today, commodity, flt, journal) for t in selected],
         total=total,

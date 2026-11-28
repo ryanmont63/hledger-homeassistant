@@ -152,3 +152,12 @@ async def test_hledger_command_has_auto_when_server_uses_auto(hass, aioclient_mo
     state = hass.states.get("sensor.ryan_budget_food")
     assert state.state == "-5.0"
     assert state.attributes["hledger_command"] == "hledger bal -e 2026-11-29 -N --depth 2 --auto '^budget:food(:|$)'"
+
+
+async def test_item_lists_use_cost_and_name_options(hass, aioclient_mock, freezer):
+    await setup_ryan(
+        hass, aioclient_mock, freezer, cost_mode="outflow", cost_account="assets:checking", name_tag="Recurring"
+    )
+    up = hass.states.get("sensor.ryan_upcoming")
+    assert [i["cost"] for i in up.attributes["items"]] == [60.0, 0.0, 1200.0]
+    assert up.attributes["total"] == 1260.0

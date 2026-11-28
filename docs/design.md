@@ -159,7 +159,7 @@ note: armchair           # text after "|", else ""
 comment: "Recurring:Lender"   # transaction comment as written (tcomment, trimmed)
 tags: {Recurring: Lender}     # name → value; hidden "_" tags omitted
 forecast: false
-cost: 31.12              # postings under the expense prefix, main commodity
+cost: 31.12              # per the cost option; main commodity
 postings:
   - account: assets:bank:check
     amount: -31.12       # main commodity only; see other_amounts
@@ -177,10 +177,16 @@ postings:
   doesn't move in the file. Forecast copies share their `~` rule's position, so
   their id is `"<rule file>:<line>:<date>"`. Automations use it to skip items
   they've already added.
-- `description` empty (a `~` rule written without one): falls back to the
-  first posting's account, and `payee` with it.
+- `description` empty: falls back to the value of the *name tag* option
+  (e.g. `Recurring`), else the first account not under `assets`, else the
+  first account; `payee` follows. (Revised 2026-11-28: the user's recurring
+  entries keep the payee in a tag.)
 - Amounts are numbers (from Decimal, rounded to the commodity's precision);
-  `cost` is 0 when no posting is under the expense prefix.
+  `cost` follows the *cost* option (added 2026-11-28 after real-journal
+  testing): *expense postings* (default) = sum of postings under the expense
+  prefix, 0 if none; or *money leaving an account* = minus the sum of real
+  (non-virtual) postings to a chosen account and its subaccounts, so money
+  coming in counts negative.
 - Duplicate tag names keep the last value (hledger allows repeats; rare).
 - The README ships example automations built on these sensors: "add new
   upcoming items to a to-do list (skip ones already there)", "create a
@@ -222,10 +228,13 @@ Duplicate guard: the same URL can't be added twice.
 
 ## Options flow (changeable later)
 
-- Accounts (same multi-select). Deselected accounts' entities are removed from
+- Accounts (tick boxes, as in setup). Deselected accounts' entities are removed from
   the entity registry.
 - Refresh interval: default 5 min, minimum 30 s.
-- Expense prefix (for upcoming/overdue costs): default `expenses`.
+- Cost measured as: *expense postings* (default) or *money leaving an
+  account*; expense prefix (default `expenses`); account the money leaves
+  (required for the second mode).
+- Name tag: for transactions with no description (default none).
 - Upcoming window: days ahead, default 7, range 0–365.
 - Overdue window: days back, default 30, range 1–3650, or 0 for no limit.
 - Hide from upcoming/overdue: transactions with these tags (list); only these

@@ -29,11 +29,14 @@ from .api import CannotConnect, HledgerError, HledgerWebClient, NotHledgerWeb, n
 from .const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
+    CONF_COST_ACCOUNT,
+    CONF_COST_MODE,
     CONF_CURRENCY,
     CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
     CONF_NAME,
+    CONF_NAME_TAG,
     CONF_ONLY_ACCOUNTS,
     CONF_OVERDUE_DAYS,
     CONF_PASSWORD,
@@ -43,6 +46,8 @@ from .const import (
     CONF_URL,
     CONF_USERNAME,
     CONF_VERIFY_SSL,
+    COST_MODES,
+    DEFAULT_COST_MODE,
     DEFAULT_EXPENSE_PREFIX,
     DEFAULT_OVERDUE_DAYS,
     DEFAULT_SCAN_INTERVAL,
@@ -74,12 +79,9 @@ async def fetch_journal(hass: HomeAssistant, client: HledgerWebClient) -> ledger
     return await hass.async_add_executor_job(ledger.parse, raw)
 
 
-def _multi_select(options: list[str], custom: bool = False) -> SelectSelector:
-    return SelectSelector(
-        SelectSelectorConfig(
-            options=options, multiple=True, custom_value=custom, mode=SelectSelectorMode.DROPDOWN
-        )
-    )
+def _account_boxes(options: list[str]) -> SelectSelector:
+    """Accounts as a list of tick boxes."""
+    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
 
 
 def _days(maximum: int) -> NumberSelector:
@@ -98,6 +100,9 @@ def default_options(accounts: list[str]) -> dict[str, Any]:
         CONF_HIDE_TAGS: [],
         CONF_ONLY_ACCOUNTS: [],
         CONF_REAL_ONLY: False,
+        CONF_NAME_TAG: "",
+        CONF_COST_MODE: DEFAULT_COST_MODE,
+        CONF_COST_ACCOUNT: "",
     }
 
 
@@ -204,13 +209,18 @@ class HledgerConfigFlow(ConfigFlow, domain=DOMAIN):
         top_level = [n for n in names if ":" not in n]
         return self.async_show_form(
             step_id="accounts",
-            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _multi_select(names)}),
+            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _account_boxes(names)}),
         )
 
 
 class HledgerOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is not None:
+        errors: dict[str, str] = {}
+        if user_input is not None and user_input.get(CONF_COST_MODE) == "outflow" and not user_input.get(
+            CONF_COST_ACCOUNT
+        ):
+            errors[CONF_COST_ACCOUNT] = "cost_account_required"
+        if user_input is not None and not errors:
             return self.async_create_entry(
                 data={
                     CONF_ACCOUNTS: list(user_input[CONF_ACCOUNTS]),
@@ -221,20 +231,28 @@ class HledgerOptionsFlow(OptionsFlow):
                     CONF_HIDE_TAGS: [t.strip() for t in user_input.get(CONF_HIDE_TAGS, []) if t.strip()],
                     CONF_ONLY_ACCOUNTS: list(user_input.get(CONF_ONLY_ACCOUNTS, [])),
                     CONF_REAL_ONLY: user_input[CONF_REAL_ONLY],
+                    CONF_NAME_TAG: (user_input.get(CONF_NAME_TAG) or "").strip(),
+                    CONF_COST_MODE: user_input.get(CONF_COST_MODE, DEFAULT_COST_MODE),
+                    CONF_COST_ACCOUNT: user_input.get(CONF_COST_ACCOUNT) or "",
                 }
             )
         try:
             journal = await fetch_journal(self.hass, make_client(self.hass, dict(self.config_entry.data)))
         except (HledgerError, ValueError):
             return self.async_abort(reason="cannot_connect")
-        opts = {**default_options([]), **self.config_entry.options}
+        opts = {**default_options([]), **self.config_entry.options, **(user_input or {})}
         # Keep selected accounts that have disappeared, so they can be deselected.
-        names = sorted(set(ledger.account_names(journal)) | set(opts[CONF_ACCOUNTS]) | set(opts[CONF_ONLY_ACCOUNTS]))
+        names = sorted(
+            set(ledger.account_names(journal))
+            | set(opts[CONF_ACCOUNTS])
+            | set(opts[CONF_ONLY_ACCOUNTS])
+            | ({opts[CONF_COST_ACCOUNT]} if opts[CONF_COST_ACCOUNT] else set())
+        )
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _multi_select(names),
+                    vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _account_boxes(names),
                     # The selector itself rejects values outside min..max.
                     vol.Required(CONF_SCAN_INTERVAL, default=opts[CONF_SCAN_INTERVAL]): NumberSelector(
                         NumberSelectorConfig(
@@ -242,16 +260,29 @@ class HledgerOptionsFlow(OptionsFlow):
                             mode=NumberSelectorMode.BOX, unit_of_measurement="s",
                         )
                     ),
+                    vol.Required(CONF_COST_MODE, default=opts[CONF_COST_MODE]): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(COST_MODES), translation_key="cost_mode", mode=SelectSelectorMode.LIST
+                        )
+                    ),
                     vol.Required(CONF_EXPENSE_PREFIX, default=opts[CONF_EXPENSE_PREFIX]): TextSelector(),
+                    # suggested_value, not default: "" isn't one of the choices.
+                    vol.Optional(
+                        CONF_COST_ACCOUNT, description={"suggested_value": opts[CONF_COST_ACCOUNT] or None}
+                    ): SelectSelector(
+                        SelectSelectorConfig(options=names, mode=SelectSelectorMode.DROPDOWN)
+                    ),
+                    vol.Optional(CONF_NAME_TAG, default=opts[CONF_NAME_TAG]): TextSelector(),
                     vol.Required(CONF_UPCOMING_DAYS, default=opts[CONF_UPCOMING_DAYS]): _days(MAX_UPCOMING_DAYS),
                     vol.Required(CONF_OVERDUE_DAYS, default=opts[CONF_OVERDUE_DAYS]): _days(MAX_OVERDUE_DAYS),
                     vol.Optional(CONF_HIDE_TAGS, default=opts[CONF_HIDE_TAGS]): TextSelector(
                         TextSelectorConfig(multiple=True)
                     ),
-                    vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _multi_select(names),
+                    vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _account_boxes(names),
                     vol.Required(
                         CONF_REAL_ONLY, default=opts[CONF_REAL_ONLY]
                     ): BooleanSelector(),
                 }
             ),
+            errors=errors,
         )

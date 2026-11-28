@@ -10,6 +10,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hledger.const import (
     CONF_ACCOUNTS,
+    CONF_COST_ACCOUNT,
+    CONF_COST_MODE,
+    CONF_NAME_TAG,
     CONF_COMMODITY,
     CONF_CURRENCY,
     CONF_REAL_ONLY,
@@ -83,6 +86,9 @@ async def test_happy_path(hass, aioclient_mock):
         CONF_HIDE_TAGS: [],
         CONF_ONLY_ACCOUNTS: [],
         CONF_REAL_ONLY: False,
+        CONF_NAME_TAG: "",
+        CONF_COST_MODE: "expenses",
+        CONF_COST_ACCOUNT: "",
     }
     assert result["result"].unique_id == URL
 
@@ -216,6 +222,9 @@ NEW_OPTIONS = {
     CONF_HIDE_TAGS: ["bill"],
     CONF_ONLY_ACCOUNTS: ["assets:checking"],
     CONF_REAL_ONLY: True,
+    CONF_NAME_TAG: "Recurring",
+    CONF_COST_MODE: "outflow",
+    CONF_COST_ACCOUNT: "assets:checking",
 }
 
 
@@ -278,3 +287,35 @@ async def test_forms_serialize_for_frontend(hass, aioclient_mock):
     ser(result)
     entry = make_entry(hass)
     ser(await hass.config_entries.options.async_init(entry.entry_id))
+
+
+def _selector(result, key):
+    schema = result["data_schema"].schema
+    return schema[next(k for k in schema if k == key)]
+
+
+async def test_account_choosers_are_tick_boxes(hass, aioclient_mock):
+    mock_server(aioclient_mock)
+    result = await submit_user(hass, (await start(hass))["flow_id"])
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_COMMODITY: "$", CONF_CURRENCY: "USD"}
+    )
+    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "list"
+    entry = make_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "list"
+    assert _selector(result, CONF_ONLY_ACCOUNTS).config["mode"] == "list"
+
+
+async def test_options_outflow_needs_an_account(hass, aioclient_mock):
+    mock_server(aioclient_mock)
+    entry = make_entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    bad = {**NEW_OPTIONS}
+    bad.pop(CONF_COST_ACCOUNT)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], bad)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_COST_ACCOUNT: "cost_account_required"}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], NEW_OPTIONS)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_COST_ACCOUNT] == "assets:checking"

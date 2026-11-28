@@ -15,13 +15,17 @@ from . import ledger
 from .const import (
     CONF_ACCOUNTS,
     CONF_COMMODITY,
+    CONF_COST_ACCOUNT,
+    CONF_COST_MODE,
     CONF_CURRENCY,
     CONF_REAL_ONLY,
     CONF_EXPENSE_PREFIX,
     CONF_HIDE_TAGS,
+    CONF_NAME_TAG,
     CONF_ONLY_ACCOUNTS,
     CONF_OVERDUE_DAYS,
     CONF_UPCOMING_DAYS,
+    DEFAULT_COST_MODE,
     DEFAULT_EXPENSE_PREFIX,
     DEFAULT_OVERDUE_DAYS,
     DEFAULT_UPCOMING_DAYS,
@@ -134,6 +138,9 @@ class ItemListSensor(HledgerEntity, SensorEntity):
             expense_prefix=opts.get(CONF_EXPENSE_PREFIX, DEFAULT_EXPENSE_PREFIX),
             hide_tags=frozenset(opts.get(CONF_HIDE_TAGS, [])),
             only_accounts=tuple(opts.get(CONF_ONLY_ACCOUNTS, [])),
+            name_tag=opts.get(CONF_NAME_TAG, ""),
+            cost_mode=opts.get(CONF_COST_MODE, DEFAULT_COST_MODE),
+            cost_account=opts.get(CONF_COST_ACCOUNT, ""),
         )
         if self.kind == "upcoming":
             days = opts.get(CONF_UPCOMING_DAYS, DEFAULT_UPCOMING_DAYS)

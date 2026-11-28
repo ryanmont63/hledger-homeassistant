@@ -314,3 +314,55 @@ def test_reproduce_command_auto():
     assert ledger.reproduce_command("assets:checking", TODAY, real_only=True, auto=True).endswith(
         "--depth 2 --real --auto '^assets:checking(:|$)'"
     )
+
+
+# --- item name fallback and cost modes (from real-journal testing) -----------------
+
+
+def _blank_desc(raw_transactions, desc, tags=None):
+    raw = copy.deepcopy(next(t for t in raw_transactions if t["tdescription"] == desc))
+    raw["tdescription"] = ""
+    raw["tstatus"] = "Pending"
+    raw["tdate"] = "2026-11-28"
+    if tags is not None:
+        raw["ttags"] = tags
+    return ledger.parse([raw])
+
+
+def test_name_falls_back_to_named_tag(raw_transactions):
+    j = _blank_desc(raw_transactions, "Streaming", tags=[["Recurring", "Netflix"]])
+    flt = ListFilter("expenses", frozenset(), (), name_tag="Recurring")
+    item = ledger.upcoming(j, TODAY, 7, "$", flt).items[0]
+    assert (item["description"], item["payee"], item["note"]) == ("Netflix", "Netflix", "")
+
+
+def test_name_tag_missing_falls_back_to_first_non_asset_account(raw_transactions):
+    # Opening balances: assets:checking, assets:euro, equity:opening
+    j = _blank_desc(raw_transactions, "Opening balances", tags=[])
+    flt = ListFilter("expenses", frozenset(), (), name_tag="Recurring")
+    assert ledger.upcoming(j, TODAY, 7, "$", flt).items[0]["description"] == "equity:opening"
+
+
+def test_name_all_asset_postings_uses_first_account(raw_transactions):
+    raw = copy.deepcopy(next(t for t in raw_transactions if t["tdescription"] == "Cafe Paris"))
+    raw["tdescription"] = ""
+    raw["tdate"] = "2026-11-28"
+    raw["tpostings"][0]["paccount"] = "assets:cash"  # now assets:cash + assets:euro
+    j = ledger.parse([raw])
+    assert ledger.upcoming(j, TODAY, 7, "$", NO_FILTER).items[0]["description"] == "assets:cash"
+
+
+def test_cost_outflow_from_account(j152):
+    flt = ListFilter("expenses", frozenset(), (), cost_mode="outflow", cost_account="assets:checking")
+    got = ledger.upcoming(j152, TODAY, 7, "$", flt)
+    # Internet: real checking posting -60 (the balanced virtual +60 doesn't move money);
+    # Streaming is paid from liabilities:cc, so nothing leaves checking; forecast rent -1200.
+    assert [i["cost"] for i in got.items] == [60.0, 0.0, 1200.0]
+    assert got.total == D("1260.00")
+
+
+def test_cost_outflow_includes_subaccounts(j152):
+    flt = ListFilter("expenses", frozenset(), (), cost_mode="outflow", cost_account="assets")
+    got = ledger.overdue(j152, TODAY, 0, "$", flt)
+    costs = {i["description"]: i["cost"] for i in got.items}
+    assert costs == {"Old forgotten": 12.0, "Phone Co": 45.0, "Cafe Paris": 0.0, "Split status": 30.0}

@@ -23,6 +23,12 @@ CONF_OVERDUE_DAYS = "overdue_days"
 CONF_HIDE_TAGS = "hide_tags"
 CONF_ONLY_ACCOUNTS = "only_accounts"
 CONF_REAL_ONLY = "real_only"
+CONF_NAME_TAG = "name_tag"
+CONF_COST_MODE = "cost_mode"
+CONF_COST_ACCOUNT = "cost_account"
+
+COST_MODES = ("expenses", "outflow")
+DEFAULT_COST_MODE = "expenses"
 
 DEFAULT_SCAN_INTERVAL = 300  # seconds
 MIN_SCAN_INTERVAL = 30
