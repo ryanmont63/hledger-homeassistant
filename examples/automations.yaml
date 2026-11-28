@@ -1,0 +1,107 @@
+# Example automations built on the hledger integration's sensors.
+# Replace "ryan" with your entry's name, and the notify/to-do/calendar
+# entities with your own. Paste into automations.yaml or recreate in the UI.
+
+# 1. A phone notification at 9:00 listing what's due tomorrow.
+- alias: "hledger: bills due tomorrow (Ryan)"
+  triggers:
+    - trigger: time
+      at: "09:00:00"
+  conditions:
+    - condition: template
+      value_template: >
+        {{ state_attr('sensor.ryan_upcoming', 'items') | default([], true)
+           | selectattr('days_until', 'eq', 1) | list | count > 0 }}
+  actions:
+    - action: notify.mobile_app_ryans_phone
+      data:
+        title: "Due tomorrow"
+        message: >
+          {% for i in state_attr('sensor.ryan_upcoming', 'items')
+                      | selectattr('days_until', 'eq', 1) -%}
+          {{ i.payee }}: {{ '%.2f' | format(i.cost) }}
+          {% endfor %}
+
+# 2. Copy new upcoming transactions into a to-do list (e.g. a Local To-do
+#    called "Bills"). Each to-do's description holds two keys: the hledger id
+#    (file:line) and date + description. An item is skipped if either key is
+#    already present, so editing lines above a transaction (which changes its
+#    id) doesn't create a duplicate.
+- alias: "hledger: upcoming to to-do list (Ryan)"
+  triggers:
+    - trigger: state
+      entity_id: sensor.ryan_upcoming
+  conditions:
+    - condition: template
+      value_template: "{{ has_value('sensor.ryan_upcoming') }}"
+  actions:
+    - action: todo.get_items
+      target:
+        entity_id: todo.bills
+      data:
+        status:
+          - needs_action
+          - completed
+      response_variable: existing
+    - variables:
+        known: >
+          {{ existing['todo.bills']['items'] | map(attribute='description', default='') | join('\n') }}
+    - repeat:
+        for_each: "{{ state_attr('sensor.ryan_upcoming', 'items') | default([], true) }}"
+        sequence:
+          - variables:
+              key_id: "hledger:{{ repeat.item.id }}"
+              key_alt: "hledger:{{ repeat.item.date }} {{ repeat.item.description }}"
+          - if:
+              - condition: template
+                value_template: "{{ key_id not in known and key_alt not in known }}"
+            then:
+              - action: todo.add_item
+                target:
+                  entity_id: todo.bills
+                data:
+                  item: "{{ repeat.item.payee }} · {{ '%.2f' | format(repeat.item.cost) }}"
+                  due_date: "{{ repeat.item.date }}"
+                  description: "{{ key_id }}\n{{ key_alt }}"
+
+# 3. Create an all-day calendar event per upcoming transaction (e.g. on a
+#    Local Calendar called "Bills"), skipping ones already there.
+- alias: "hledger: upcoming to calendar (Ryan)"
+  triggers:
+    - trigger: state
+      entity_id: sensor.ryan_upcoming
+  conditions:
+    - condition: template
+      value_template: "{{ has_value('sensor.ryan_upcoming') }}"
+  actions:
+    - action: calendar.get_events
+      target:
+        entity_id: calendar.bills
+      data:
+        start_date_time: "{{ today_at() }}"
+        duration:
+          days: 400
+      response_variable: existing
+    - variables:
+        known: >
+          {{ existing['calendar.bills']['events'] | map(attribute='description', default='') | join('\n') }}
+    - repeat:
+        for_each: "{{ state_attr('sensor.ryan_upcoming', 'items') | default([], true) }}"
+        sequence:
+          - variables:
+              key_id: "hledger:{{ repeat.item.id }}"
+              key_alt: "hledger:{{ repeat.item.date }} {{ repeat.item.description }}"
+          - if:
+              - condition: template
+                value_template: "{{ key_id not in known and key_alt not in known }}"
+            then:
+              - action: calendar.create_event
+                target:
+                  entity_id: calendar.bills
+                data:
+                  summary: >
+                    {{ '! ' if repeat.item.status == 'pending' else '' }}{{ repeat.item.payee }} · {{ '%.2f' | format(repeat.item.cost) }}
+                  start_date: "{{ repeat.item.date }}"
+                  end_date: >
+                    {{ (strptime(repeat.item.date, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y-%m-%d') }}
+                  description: "{{ key_id }}\n{{ key_alt }}"

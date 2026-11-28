@@ -1,0 +1,37 @@
+# Example configuration.yaml snippets built on the hledger integration.
+# Replace "ryan" with your entry's name.
+
+template:
+  - sensor:
+      # Envelope budgeting: if you fund an envelope with negative postings to
+      # the expense account, its balance is "money left" with the sign
+      # flipped. Show it the way you read it.
+      - name: "Ryan food envelope"
+        unique_id: ryan_food_envelope
+        unit_of_measurement: "USD"
+        device_class: monetary
+        state_class: total
+        availability: "{{ has_value('sensor.ryan_expenses_food') }}"
+        state: "{{ (states('sensor.ryan_expenses_food') | float(0) * -1) | round(2) }}"
+
+      # Safe to spend: checking, minus what's coming up and what's overdue.
+      - name: "Ryan safe to spend"
+        unique_id: ryan_safe_to_spend
+        unit_of_measurement: "USD"
+        device_class: monetary
+        state_class: total
+        availability: >
+          {{ has_value('sensor.ryan_assets_checking') and has_value('sensor.ryan_upcoming') }}
+        state: >
+          {{ (states('sensor.ryan_assets_checking') | float(0)
+              - state_attr('sensor.ryan_upcoming', 'total') | float(0)
+              - state_attr('sensor.ryan_overdue', 'total') | float(0)) | round(2) }}
+
+# Spending this month, using Home Assistant's utility meter. Caveat: it only
+# counts changes it sees after it was created, so back-dated edits to earlier
+# months aren't reflected.
+utility_meter:
+  ryan_food_this_month:
+    source: sensor.ryan_expenses_food
+    cycle: monthly
+    net_consumption: true

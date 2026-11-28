@@ -1,0 +1,23 @@
+# systemd user service running hledger-web read-only for Home Assistant.
+#   1. Copy to ~/.config/systemd/user/hledger-web.service
+#   2. Change the journal path and port below.
+#   3. systemctl --user daemon-reload && systemctl --user enable --now hledger-web
+#   4. (optional) loginctl enable-linger $USER  # keep it running when logged out
+#
+# --allow=view  makes it read-only: without it anyone who can reach the port
+#               can add transactions to your journal.
+# --host        0.0.0.0 listens on all interfaces; use your LAN address to
+#               limit it. hledger-web has no login: keep it on a trusted network.
+# Add --forecast=<period> to include ~ periodic transactions as upcoming items,
+# and --auto to apply = auto posting rules.
+
+[Unit]
+Description=hledger-web JSON API for Home Assistant (read-only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/hledger-web -f %h/path/to/your.journal --serve-api --allow=view --host 0.0.0.0 --port 5000
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

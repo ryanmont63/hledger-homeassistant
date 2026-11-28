@@ -1,1 +1,2 @@
 pytest-homeassistant-custom-component==0.13.375
+ical==14.3.0  # local_todo/local_calendar, used by tests/test_examples.py
