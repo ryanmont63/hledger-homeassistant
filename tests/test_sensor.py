@@ -1,6 +1,7 @@
 """Tests for the entities."""
 
 from datetime import timedelta
+from pathlib import Path
 
 import aiohttp
 from homeassistant.const import STATE_UNAVAILABLE
@@ -141,3 +142,13 @@ async def test_deselected_accounts_removed(hass, aioclient_mock, freezer):
     assert registry.async_get("sensor.ryan_expenses_food") is None
     assert hass.states.get("sensor.ryan_expenses_food") is None
     assert hass.states.get("sensor.ryan_assets_checking").state == "1412.8"
+
+
+async def test_hledger_command_has_auto_when_server_uses_auto(hass, aioclient_mock, freezer):
+    freezer.move_to(NOON_PACIFIC)
+    body = (Path(__file__).parent / "fixtures" / "transactions_auto_1_52.json").read_bytes()
+    mock_server(aioclient_mock, body=body)
+    await setup(hass, make_entry(hass, accounts=["budget:food"]))
+    state = hass.states.get("sensor.ryan_budget_food")
+    assert state.state == "-5.0"
+    assert state.attributes["hledger_command"] == "hledger bal -e 2026-11-29 -N --depth 2 --auto '^budget:food(:|$)'"

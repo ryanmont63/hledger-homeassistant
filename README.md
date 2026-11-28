@@ -25,7 +25,10 @@ files, without a restart.
 ## Requirements
 
 - Home Assistant 2026.10 or newer
-- hledger-web 1.52 or newer, running somewhere Home Assistant can reach
+- hledger-web 1.52 or newer, running somewhere Home Assistant can reach.
+  Tested with 1.52.4. The 1.99.x previews of hledger 2.0 are expected to work
+  (the one known JSON change is handled) but haven't been tested against a
+  real 1.99 server yet.
 
 ## 1. Run hledger-web
 
@@ -193,7 +196,8 @@ All of these are tested against a real (test) Home Assistant.
     Home Assistant app then shows what's due.
 - [`examples/templates.yaml`](examples/templates.yaml):
   - an envelope balance with the sign flipped
-  - safe to spend: checking minus upcoming and overdue
+  - safe to spend: checking minus upcoming costs dated after today (overdue
+    and today's items are already in the balance)
   - spending this month with a utility meter. Caveat: a utility meter only
     sees changes after it was created, so back-dated edits aren't reflected.
 

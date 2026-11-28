@@ -26,6 +26,8 @@ _STATUS = {"Cleared": "cleared", "Pending": "pending", "Unmarked": "unmarked"}
 # Posting kind field: "ptype" up to hledger 1.52, "preal" from 1.99.1.
 _VIRTUAL = {"RegularPosting": "no", "VirtualPosting": "unbalanced", "BalancedVirtualPosting": "balanced"}
 GENERATED_TAG = "_generated-transaction"
+# Present when hledger-web runs with --auto and an auto posting rule applied.
+AUTO_TAGS = {"_generated-posting", "_modified-transaction"}
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,7 @@ class Txn:
 class Journal:
     transactions: tuple[Txn, ...]
     precision: dict[str, int]
+    auto: bool = False  # auto postings present (hledger-web started with --auto)
 
 
 @dataclass(frozen=True)
@@ -112,13 +115,18 @@ def parse(raw: list[dict]) -> Journal:
         raise ValueError("unreadable transactions: expected a list")
     precision: dict[str, int] = {}
     txns = []
+    auto = False
     try:
         for t in raw:
             tdate = date.fromisoformat(t["tdate"])
             tstatus = _STATUS[t["tstatus"]]
             pos = t["tsourcepos"][0]
             postings = []
+            if any(name in AUTO_TAGS for name, _ in t.get("ttags", [])):
+                auto = True
             for p in t["tpostings"]:
+                if any(name in AUTO_TAGS for name, _ in p.get("ptags", [])):
+                    auto = True
                 amounts: dict[str, Decimal] = {}
                 for a in p["pamount"]:
                     c = a["acommodity"]
@@ -162,7 +170,7 @@ def parse(raw: list[dict]) -> Journal:
             )
     except (KeyError, IndexError, TypeError, ValueError) as err:
         raise ValueError(f"unreadable transactions: {err!r}") from err
-    return Journal(transactions=tuple(txns), precision=precision)
+    return Journal(transactions=tuple(txns), precision=precision, auto=auto)
 
 
 def account_names(journal: Journal) -> list[str]:
@@ -239,12 +247,12 @@ def balances(
     }
 
 
-def reproduce_command(account: str, today: date, real_only: bool = False) -> str:
+def reproduce_command(account: str, today: date, real_only: bool = False, auto: bool = False) -> str:
     """The hledger command that prints the same balance as the sensor."""
     pattern = "^" + re.escape(account) + "(:|$)"
     tomorrow = (today + timedelta(days=1)).isoformat()
-    real = " --real" if real_only else ""
-    return f"hledger bal -e {tomorrow} -N --depth {account.count(':') + 1}{real} {shlex.quote(pattern)}"
+    flags = (" --real" if real_only else "") + (" --auto" if auto else "")
+    return f"hledger bal -e {tomorrow} -N --depth {account.count(':') + 1}{flags} {shlex.quote(pattern)}"
 
 
 # --- item lists ----------------------------------------------------------------------------

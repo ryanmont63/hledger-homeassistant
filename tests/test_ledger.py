@@ -293,3 +293,24 @@ def test_ceiling(raw_transactions, caplog):
 def test_to_number(j152):
     assert ledger.to_number(D("1275.990"), "$", j152) == 1275.99
     assert ledger.to_number(D("1.005"), "XYZ", j152) == 1.005
+
+
+def test_parse_detects_auto_postings():
+    """hledger-web --auto marks generated postings; the journal records that."""
+    assert ledger.parse(load_raw("transactions_auto_1_52.json")).auto is True
+    assert ledger.parse(load_raw("transactions_1_52.json")).auto is False
+
+
+def test_balance_includes_auto_postings_like_hledger_auto():
+    j = ledger.parse(load_raw("transactions_auto_1_52.json"))
+    assert ledger.balances(j, ["budget:food"], TODAY, "$", False)["budget:food"].state == D("-5.00")
+
+
+def test_reproduce_command_auto():
+    assert (
+        ledger.reproduce_command("budget:food", TODAY, auto=True)
+        == "hledger bal -e 2026-11-29 -N --depth 2 --auto '^budget:food(:|$)'"
+    )
+    assert ledger.reproduce_command("assets:checking", TODAY, real_only=True, auto=True).endswith(
+        "--depth 2 --real --auto '^assets:checking(:|$)'"
+    )

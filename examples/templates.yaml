@@ -14,7 +14,11 @@ template:
         availability: "{{ has_value('sensor.ryan_expenses_food') }}"
         state: "{{ (states('sensor.ryan_expenses_food') | float(0) * -1) | round(2) }}"
 
-      # Safe to spend: checking, minus what's coming up and what's overdue.
+      # Safe to spend: checking, minus upcoming costs dated after today.
+      # The checking balance already includes everything dated today or
+      # earlier (overdue items included), so those aren't subtracted again.
+      # Approximate: it assumes every upcoming cost will come out of checking,
+      # even ones paid by card. Use the items' postings to be more precise.
       - name: "Ryan safe to spend"
         unique_id: ryan_safe_to_spend
         unit_of_measurement: "USD"
@@ -23,9 +27,9 @@ template:
         availability: >
           {{ has_value('sensor.ryan_assets_checking') and has_value('sensor.ryan_upcoming') }}
         state: >
-          {{ (states('sensor.ryan_assets_checking') | float(0)
-              - state_attr('sensor.ryan_upcoming', 'total') | float(0)
-              - state_attr('sensor.ryan_overdue', 'total') | float(0)) | round(2) }}
+          {% set later = state_attr('sensor.ryan_upcoming', 'items') | default([], true)
+                         | selectattr('days_until', 'gt', 0) | map(attribute='cost') | sum %}
+          {{ (states('sensor.ryan_assets_checking') | float(0) - later) | round(2) }}
 
 # Spending this month, using Home Assistant's utility meter. Caveat: it only
 # counts changes it sees after it was created, so back-dated edits to earlier

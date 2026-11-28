@@ -1,0 +1,7 @@
+; Fixture: an auto posting rule, served by hledger-web with --auto.
+= expenses:food
+    (budget:food)                        *-1
+
+2026-11-05 * Grocer
+    expenses:food                         $5.00
+    assets:checking

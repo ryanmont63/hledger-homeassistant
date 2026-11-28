@@ -44,8 +44,11 @@
           - completed
       response_variable: existing
     - variables:
+        # Every line of every existing description, as a list, so the check
+        # below matches whole keys (":4" must not match ":44").
         known: >
-          {{ existing['todo.bills']['items'] | map(attribute='description', default='') | join('\n') }}
+          {{ (existing['todo.bills']['items'] | map(attribute='description', default='')
+              | join('\n')).split('\n') }}
     - repeat:
         for_each: "{{ state_attr('sensor.ryan_upcoming', 'items') | default([], true) }}"
         sequence:
@@ -84,7 +87,8 @@
       response_variable: existing
     - variables:
         known: >
-          {{ existing['calendar.bills']['events'] | map(attribute='description', default='') | join('\n') }}
+          {{ (existing['calendar.bills']['events'] | map(attribute='description', default='')
+              | join('\n')).split('\n') }}
     - repeat:
         for_each: "{{ state_attr('sensor.ryan_upcoming', 'items') | default([], true) }}"
         sequence:

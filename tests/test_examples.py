@@ -115,6 +115,37 @@ async def test_template_examples(hass, aioclient_mock, freezer):
     assert await async_setup_component(hass, "utility_meter", {"utility_meter": config["utility_meter"]})
     await hass.async_block_till_done()
     assert hass.states.get("sensor.ryan_food_envelope").state == "-85.2"
-    # 1412.80 checking - 1275.99 upcoming - 75.00 overdue
-    assert hass.states.get("sensor.ryan_safe_to_spend").state == "61.81"
+    # Checking already includes everything dated today or earlier (overdue and
+    # today's items), so only later upcoming items come off:
+    # 1412.80 - (Streaming 15.99 + forecast rent 1200.00) = 196.81
+    assert hass.states.get("sensor.ryan_safe_to_spend").state == "196.81"
     assert hass.states.get("sensor.ryan_food_this_month") is not None
+
+
+async def test_todo_dedupe_not_fooled_by_longer_keys(hass, aioclient_mock, freezer):
+    """An existing ':440' id or a longer description must not hide ':44' or a shorter one."""
+    await setup_world(hass, aioclient_mock, freezer)
+    for item, description in (
+        ("decoy 1", "hledger:/journals/main.journal:440"),
+        ("decoy 2", "hledger:2026-12-01 Streaming service"),
+    ):
+        await hass.services.async_call(
+            "todo", "add_item", {"entity_id": "todo.bills", "item": item, "description": description}, blocking=True
+        )
+    await run(hass, "automation.hledger_upcoming_to_to_do_list_ryan")
+    summaries = sorted(i["summary"] for i in await todo_items(hass))
+    assert summaries == [
+        "Internet · 60.00", "Streaming · 15.99", "decoy 1", "decoy 2", "expenses:rent · 1200.00",
+    ]
+
+
+async def test_calendar_dedupe_not_fooled_by_longer_keys(hass, aioclient_mock, freezer):
+    await setup_world(hass, aioclient_mock, freezer)
+    await hass.services.async_call(
+        "calendar", "create_event",
+        {"entity_id": "calendar.bills", "summary": "decoy", "start_date": "2026-11-28", "end_date": "2026-11-29",
+         "description": "hledger:/journals/main.journal:440"},
+        blocking=True,
+    )
+    await run(hass, "automation.hledger_upcoming_to_calendar_ryan")
+    assert len(await calendar_events(hass)) == 4

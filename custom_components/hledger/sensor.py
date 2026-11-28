@@ -112,6 +112,7 @@ class BalanceSensor(HledgerEntity, SensorEntity):
                 self.account,
                 self.coordinator.data.today,
                 self.coordinator.config_entry.options.get(CONF_REAL_ONLY, False),
+                journal.auto,
             ),
             "person": self.person,
         }
