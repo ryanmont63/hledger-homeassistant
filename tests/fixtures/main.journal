@@ -1,0 +1,52 @@
+; Fixture journal for the hledger Home Assistant integration.
+; Tests treat 2026-11-28 as "today".
+include bills.journal
+
+2026-01-01 * Opening balances
+    assets:checking                     $3,000.00
+    assets:euro                           100.00 EUR
+    equity:opening
+
+2026-09-01 Old forgotten
+    expenses:general                      $12.00
+    assets:checking
+
+2026-11-01 * (1001) Landlord | November rent  ; bill:rent, Recurring:rent
+    expenses:rent                      $1,200.00
+    assets:checking
+
+2026-11-05=2026-11-07 * Grocer
+    expenses:food:groceries               $84.20  ; receipt:yes
+    expenses:food                          $1.00
+    assets:checking
+
+2026-11-06 * Food truck
+    expenses:foodtruck                    $15.00
+    assets:checking
+
+2026-11-10 ! Phone Co  ; bill:
+    expenses:utilities:phone              $45.00
+    assets:checking
+
+2026-11-20 * Card payment
+    liabilities:cc                       $200.00
+    assets:checking                     $-200.00  ; date:2026-11-22
+    (budget:tracking)                     $-1.00
+
+2026-11-25 Cafe Paris
+    expenses:food:dining                   12.50 EUR
+    assets:euro
+
+2026-11-26 Split status
+    expenses:household                    $30.00
+    * assets:checking
+
+2026-11-28 ! Internet  ; bill:
+    expenses:utilities:internet           $60.00
+    [assets:reserved]                    $-60.00
+    [assets:checking]                     $60.00
+    assets:checking
+
+2050-01-01 * Far future cleared
+    expenses:food                      $1,000.00
+    assets:checking

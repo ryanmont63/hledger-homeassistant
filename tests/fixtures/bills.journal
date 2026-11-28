@@ -1,0 +1,11 @@
+2026-12-01 Streaming  ; bill:
+    expenses:subscriptions                $15.99
+    liabilities:cc
+
+2026-12-20 Insurance  ; bill:
+    expenses:insurance                   $110.00
+    assets:checking
+
+~ monthly from 2026-12-01
+    expenses:rent                      $1,200.00
+    assets:checking
