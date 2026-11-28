@@ -1,0 +1,354 @@
+"""Journal maths for the hledger integration.
+
+Pure Python with no Home Assistant imports, so it can be tested on its own.
+Input is hledger-web's /transactions JSON, already resolved by hledger
+(inferred amounts filled in, includes merged, auto/forecast applied when
+hledger-web was started with those flags). This module only adds numbers up
+and selects transactions; it never interprets journal syntax.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import shlex
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from .const import ITEM_CEILING
+
+_LOGGER = logging.getLogger(__name__)
+
+ZERO = Decimal(0)
+_STATUS = {"Cleared": "cleared", "Pending": "pending", "Unmarked": "unmarked"}
+# Posting kind field: "ptype" up to hledger 1.52, "preal" from 1.99.1.
+_VIRTUAL = {"RegularPosting": "no", "VirtualPosting": "unbalanced", "BalancedVirtualPosting": "balanced"}
+GENERATED_TAG = "_generated-transaction"
+
+
+@dataclass(frozen=True)
+class Posting:
+    account: str
+    amounts: dict[str, Decimal]
+    status: str  # effective: the posting's own status if marked, else the transaction's
+    own_status: str
+    date: date  # effective: the posting's own date if set, else the transaction's
+    date2: date | None
+    own_date: date | None
+    own_date2: date | None
+    comment: str
+    tags: dict[str, str]
+    virtual: str  # "no" | "unbalanced" | "balanced"
+
+
+@dataclass(frozen=True)
+class Txn:
+    date: date
+    date2: date | None
+    status: str
+    code: str
+    description: str
+    comment: str
+    tags: dict[str, str]
+    generated: bool
+    file: str
+    line: int
+    postings: tuple[Posting, ...]
+
+
+@dataclass(frozen=True)
+class Journal:
+    transactions: tuple[Txn, ...]
+    precision: dict[str, int]
+
+
+@dataclass(frozen=True)
+class Balance:
+    state: Decimal
+    cleared: Decimal
+    uncleared: Decimal
+    scheduled: Decimal
+    other: dict[str, Decimal]
+
+
+@dataclass(frozen=True)
+class ItemList:
+    items: list[dict]
+    total: Decimal
+    start: date | None
+    end: date
+    truncated: bool
+
+
+@dataclass(frozen=True)
+class ListFilter:
+    expense_prefix: str
+    hide_tags: frozenset[str]
+    only_accounts: tuple[str, ...]
+
+
+# --- parsing -----------------------------------------------------------------------
+
+
+def _date(value: str | None) -> date | None:
+    return date.fromisoformat(value) if value else None
+
+
+def _tags(pairs: list) -> dict[str, str]:
+    """Name → value, hidden "_" tags omitted; a repeated name keeps its last value."""
+    return {name: value for name, value in pairs if not name.startswith("_")}
+
+
+def _quantity(amount: dict) -> Decimal:
+    q = amount["aquantity"]
+    return Decimal(int(q["decimalMantissa"])).scaleb(-int(q["decimalPlaces"]))
+
+
+def parse(raw: list[dict]) -> Journal:
+    """Parse hledger-web /transactions JSON. Raises ValueError if it isn't that."""
+    if not isinstance(raw, list):
+        raise ValueError("unreadable transactions: expected a list")
+    precision: dict[str, int] = {}
+    txns = []
+    try:
+        for t in raw:
+            tdate = date.fromisoformat(t["tdate"])
+            tstatus = _STATUS[t["tstatus"]]
+            pos = t["tsourcepos"][0]
+            postings = []
+            for p in t["tpostings"]:
+                amounts: dict[str, Decimal] = {}
+                for a in p["pamount"]:
+                    c = a["acommodity"]
+                    amounts[c] = amounts.get(c, ZERO) + _quantity(a)
+                    prec = (a.get("astyle") or {}).get("asprecision")
+                    if isinstance(prec, int):
+                        precision[c] = max(precision.get(c, 0), prec)
+                own_status = _STATUS[p["pstatus"]]
+                own_date = _date(p.get("pdate"))
+                own_date2 = _date(p.get("pdate2"))
+                kind = p.get("preal", p.get("ptype"))
+                postings.append(
+                    Posting(
+                        account=p["paccount"],
+                        amounts=amounts,
+                        status=own_status if own_status != "unmarked" else tstatus,
+                        own_status=own_status,
+                        date=own_date or tdate,
+                        date2=own_date2 or _date(t.get("tdate2")),
+                        own_date=own_date,
+                        own_date2=own_date2,
+                        comment=(p.get("pcomment") or "").strip(),
+                        tags=_tags(p.get("ptags", [])),
+                        virtual=_VIRTUAL.get(kind, "no"),
+                    )
+                )
+            txns.append(
+                Txn(
+                    date=tdate,
+                    date2=_date(t.get("tdate2")),
+                    status=tstatus,
+                    code=t.get("tcode") or "",
+                    description=t.get("tdescription") or "",
+                    comment=(t.get("tcomment") or "").strip(),
+                    tags=_tags(t.get("ttags", [])),
+                    generated=any(name == GENERATED_TAG for name, _ in t.get("ttags", [])),
+                    file=pos["sourceName"],
+                    line=int(pos["sourceLine"]),
+                    postings=tuple(postings),
+                )
+            )
+    except (KeyError, IndexError, TypeError, ValueError) as err:
+        raise ValueError(f"unreadable transactions: {err!r}") from err
+    return Journal(transactions=tuple(txns), precision=precision)
+
+
+def account_names(journal: Journal) -> list[str]:
+    """Every account used, plus all of their parents, sorted."""
+    names: set[str] = set()
+    for t in journal.transactions:
+        for p in t.postings:
+            parts = p.account.split(":")
+            names.update(":".join(parts[:i]) for i in range(1, len(parts) + 1))
+    return sorted(names)
+
+
+def commodities_by_use(journal: Journal) -> list[str]:
+    """Commodities ordered by how many postings use them, most first."""
+    counts = Counter(c for t in journal.transactions for p in t.postings for c in p.amounts)
+    return sorted(counts, key=lambda c: (-counts[c], c))
+
+
+def to_number(q: Decimal, commodity: str, journal: Journal) -> float:
+    """A float for HA state/attributes, rounded to the commodity's precision."""
+    places = journal.precision.get(commodity)
+    if places is not None:
+        q = q.quantize(Decimal(1).scaleb(-places))
+    return float(q)
+
+
+# --- balances ---------------------------------------------------------------------------
+
+
+def account_matches(account: str, selected: str) -> bool:
+    return account == selected or account.startswith(selected + ":")
+
+
+def balances(
+    journal: Journal,
+    accounts: list[str],
+    today: date,
+    commodity: str,
+    exclude_unbalanced_virtual: bool,
+) -> dict[str, Balance]:
+    """Inclusive balance of each account as of today, in the main commodity."""
+    sums = {a: {"state": ZERO, "cleared": ZERO, "uncleared": ZERO, "scheduled": ZERO, "other": {}} for a in accounts}
+    for t in journal.transactions:
+        if t.generated:
+            continue
+        for p in t.postings:
+            if exclude_unbalanced_virtual and p.virtual == "unbalanced":
+                continue
+            for selected in accounts:
+                if not account_matches(p.account, selected):
+                    continue
+                s = sums[selected]
+                for c, q in p.amounts.items():
+                    if c != commodity:
+                        if p.date <= today:
+                            s["other"][c] = s["other"].get(c, ZERO) + q
+                        continue
+                    s["scheduled"] += q
+                    if p.date <= today:
+                        s["state"] += q
+                        s["cleared" if p.status == "cleared" else "uncleared"] += q
+    return {
+        a: Balance(
+            state=s["state"],
+            cleared=s["cleared"],
+            uncleared=s["uncleared"],
+            scheduled=s["scheduled"],
+            other={c: q for c, q in s["other"].items() if q != 0},
+        )
+        for a, s in sums.items()
+    }
+
+
+def reproduce_command(account: str, today: date) -> str:
+    """The hledger command that prints the same balance as the sensor."""
+    pattern = "^" + re.escape(account) + "(:|$)"
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    return f"hledger bal -e {tomorrow} -N --depth {account.count(':') + 1} {shlex.quote(pattern)}"
+
+
+# --- item lists ----------------------------------------------------------------------------
+
+
+def _iso(d: date | None) -> str | None:
+    return d.isoformat() if d else None
+
+
+def _cost(t: Txn, prefix: str, commodity: str) -> Decimal:
+    return sum(
+        (p.amounts.get(commodity, ZERO) for p in t.postings if account_matches(p.account, prefix)),
+        ZERO,
+    )
+
+
+def _item(t: Txn, today: date, commodity: str, flt: ListFilter, journal: Journal) -> dict:
+    description = t.description or (t.postings[0].account if t.postings else "")
+    payee, sep, note = description.partition("|")
+    return {
+        "id": f"{t.file}:{t.line}" + (f":{t.date.isoformat()}" if t.generated else ""),
+        "date": t.date.isoformat(),
+        "date2": _iso(t.date2),
+        "days_until": (t.date - today).days,
+        "status": t.status,
+        "code": t.code,
+        "description": description,
+        "payee": payee.strip() if sep else description,
+        "note": note.strip() if sep else "",
+        "comment": t.comment,
+        "tags": dict(t.tags),
+        "forecast": t.generated,
+        "cost": to_number(_cost(t, flt.expense_prefix, commodity), commodity, journal),
+        "postings": [
+            {
+                "account": p.account,
+                "amount": to_number(p.amounts.get(commodity, ZERO), commodity, journal),
+                "commodity": commodity,
+                "other_amounts": {
+                    c: to_number(q, c, journal) for c, q in p.amounts.items() if c != commodity
+                },
+                "status": p.own_status,
+                "date": _iso(p.own_date),
+                "date2": _iso(p.own_date2),
+                "comment": p.comment,
+                "tags": dict(p.tags),
+                "virtual": p.virtual != "no",
+            }
+            for p in t.postings
+        ],
+    }
+
+
+def _keep(t: Txn, flt: ListFilter) -> bool:
+    if t.status == "cleared":
+        return False
+    tags = set(t.tags) | {name for p in t.postings for name in p.tags}
+    if tags & flt.hide_tags:
+        return False
+    if flt.only_accounts and not any(
+        account_matches(p.account, a) for p in t.postings for a in flt.only_accounts
+    ):
+        return False
+    return True
+
+
+def _item_list(
+    journal: Journal,
+    selected: list[Txn],
+    today: date,
+    commodity: str,
+    flt: ListFilter,
+    start: date | None,
+    end: date,
+    option: str,
+) -> ItemList:
+    selected.sort(key=lambda t: (t.date, t.file, t.line))
+    truncated = len(selected) > ITEM_CEILING
+    if truncated:
+        _LOGGER.warning(
+            "%d transactions matched; only the first %d are listed. Narrow the %s option",
+            len(selected), ITEM_CEILING, option,
+        )
+        selected = selected[:ITEM_CEILING]
+    total = sum((_cost(t, flt.expense_prefix, commodity) for t in selected), ZERO)
+    return ItemList(
+        items=[_item(t, today, commodity, flt, journal) for t in selected],
+        total=total,
+        start=start,
+        end=end,
+        truncated=truncated,
+    )
+
+
+def upcoming(journal: Journal, today: date, days: int, commodity: str, flt: ListFilter) -> ItemList:
+    """Uncleared transactions dated today through today + days (forecasts included)."""
+    end = today + timedelta(days=days)
+    selected = [t for t in journal.transactions if today <= t.date <= end and _keep(t, flt)]
+    return _item_list(journal, selected, today, commodity, flt, today, end, "upcoming window")
+
+
+def overdue(journal: Journal, today: date, days: int, commodity: str, flt: ListFilter) -> ItemList:
+    """Uncleared transactions dated before today, back `days` days (0 = no limit)."""
+    start = today - timedelta(days=days) if days else None
+    end = today - timedelta(days=1)
+    selected = [
+        t
+        for t in journal.transactions
+        if not t.generated and t.date <= end and (start is None or t.date >= start) and _keep(t, flt)
+    ]
+    return _item_list(journal, selected, today, commodity, flt, start, end, "overdue window")
