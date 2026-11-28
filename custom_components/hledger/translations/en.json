@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to hledger-web",
-        "description": "Start hledger-web next to your journal with `hledger-web --serve-api --allow=view --host <address>` and enter its address.",
+        "description": "Start hledger-web next to your journal with `hledger-web --serve-api --allow=view --host 0.0.0.0` (or your computer's LAN address) and enter its address.",
         "data": {
           "url": "hledger-web address",
           "username": "Username",
@@ -66,7 +66,7 @@
           "expense_prefix": "Expense account prefix",
           "upcoming_days": "Upcoming window",
           "overdue_days": "Overdue window",
-          "hide_tags": "Hide transactions with these tags",
+          "hide_tags": "Tag to hide",
           "only_accounts": "Only list transactions touching these accounts",
           "real_only": "Real postings only"
         },
@@ -74,7 +74,7 @@
           "expense_prefix": "Postings to this account and its subaccounts make up a transaction's cost.",
           "upcoming_days": "Uncleared transactions from today through this many days ahead. 0 = today only.",
           "overdue_days": "Uncleared transactions before today, going back this many days. 0 = no limit.",
-          "hide_tags": "Applies to the upcoming and overdue lists.",
+          "hide_tags": "Transactions with any of these tags are left out of the upcoming and overdue lists.",
           "only_accounts": "Applies to the upcoming and overdue lists. Empty = all.",
           "real_only": "Leave out virtual postings, (…) and […], like hledger's --real."
         }
