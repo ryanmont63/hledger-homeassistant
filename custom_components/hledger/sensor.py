@@ -82,6 +82,11 @@ class BalanceSensor(HledgerEntity, SensorEntity):
             opts.get(CONF_EXCLUDE_UNBALANCED_VIRTUAL, False),
         )[self.account]
 
+    @property
+    def available(self) -> bool:
+        """Unavailable while the account isn't in the journal (see the repair)."""
+        return super().available and self.account in self.coordinator.data.accounts
+
     def _num(self, q) -> float:
         return ledger.to_number(q, _commodity(self.coordinator), self.coordinator.data.journal)
 

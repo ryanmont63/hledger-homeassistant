@@ -107,5 +107,18 @@
         "name": "Writable"
       }
     }
+  },
+  "issues": {
+    "missing_accounts": {
+      "title": "hledger: accounts missing from {name}'s journal",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove missing accounts?",
+            "description": "These accounts are selected for {name} but no longer appear in the journal: {accounts}. Their sensors are unavailable. Remove them from the integration's options? If an account was renamed, add the new name in the options afterwards."
+          }
+        }
+      }
+    }
   }
 }

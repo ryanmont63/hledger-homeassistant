@@ -10,12 +10,13 @@ from datetime import date, datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from . import ledger
 from .api import HledgerError, HledgerWebClient
-from .const import CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN, WRITE_PROBE_INTERVAL
+from .const import CONF_ACCOUNTS, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN, WRITE_PROBE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,13 +30,19 @@ class HledgerData:
     data_last_changed: datetime
     writable: bool | None
     transaction_count: int
+    accounts: frozenset[str]  # every account in the journal, parents included
 
 
 type HledgerConfigEntry = ConfigEntry[HledgerCoordinator]
 
 
-def _parse(body: bytes) -> ledger.Journal:
-    return ledger.parse(json.loads(body))
+def _parse(body: bytes) -> tuple[ledger.Journal, frozenset[str]]:
+    journal = ledger.parse(json.loads(body))
+    return journal, frozenset(ledger.account_names(journal))
+
+
+def missing_accounts_issue_id(entry_id: str) -> str:
+    return f"missing_accounts_{entry_id}"
 
 
 class HledgerCoordinator(DataUpdateCoordinator[HledgerData]):
@@ -64,7 +71,7 @@ class HledgerCoordinator(DataUpdateCoordinator[HledgerData]):
                 self._writable = await self.client.writable()
                 self._last_probe = now
             body = await self.client.transactions_body()
-            journal = await self.hass.async_add_executor_job(_parse, body)
+            journal, accounts = await self.hass.async_add_executor_job(_parse, body)
         except HledgerError as err:
             raise UpdateFailed(str(err)) from err
         except ValueError as err:
@@ -74,6 +81,7 @@ class HledgerCoordinator(DataUpdateCoordinator[HledgerData]):
         if body_hash != self._body_hash or self._data_last_changed is None:
             self._body_hash = body_hash
             self._data_last_changed = now
+        self._update_missing_accounts_issue(accounts)
         return HledgerData(
             journal=journal,
             today=dt_util.now().date(),
@@ -82,4 +90,24 @@ class HledgerCoordinator(DataUpdateCoordinator[HledgerData]):
             data_last_changed=self._data_last_changed,
             writable=self._writable,
             transaction_count=len(journal.transactions),
+            accounts=accounts,
+        )
+
+    def _update_missing_accounts_issue(self, accounts: frozenset[str]) -> None:
+        """Raise a repair when selected accounts are no longer in the journal."""
+        entry = self.config_entry
+        issue_id = missing_accounts_issue_id(entry.entry_id)
+        missing = [a for a in entry.options.get(CONF_ACCOUNTS, []) if a not in accounts]
+        if not missing:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="missing_accounts",
+            translation_placeholders={"accounts": ", ".join(missing), "name": entry.title},
+            data={"entry_id": entry.entry_id},
         )
