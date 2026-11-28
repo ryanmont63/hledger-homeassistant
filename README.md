@@ -25,10 +25,9 @@ files, without a restart.
 ## Requirements
 
 - Home Assistant 2026.10 or newer
-- hledger-web 1.52 or newer, running somewhere Home Assistant can reach.
-  Tested with 1.52.4. The 1.99.x previews of hledger 2.0 are expected to work
-  (the one known JSON change is handled) but haven't been tested against a
-  real 1.99 server yet.
+- a stable hledger-web release, 1.52 or newer (tested with 1.52.4), running
+  somewhere Home Assistant can reach. Preview releases (such as 1.99.x) aren't
+  supported; new stable releases are tested as they come out.
 
 ## 1. Run hledger-web
 

@@ -26,7 +26,9 @@ entity IDs make a second person/journal require manual reconfiguration.
   transactions, so users can build notifications, and create their own
   calendar events (`calendar.create_event`) or to-dos (`todo.add_item`) with
   automations, with no calendar entity in the integration.
-- Works with hledger 1.52 (current stable) and 1.99.x (2.0 previews).
+- Works with stable hledger releases (1.52 tested). Preview releases (1.99.x)
+  are not supported; each new stable release gets checked when it ships.
+  (Decided 2026-11-28.)
 
 ## Non-goals (v1)
 
