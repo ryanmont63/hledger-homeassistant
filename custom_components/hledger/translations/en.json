@@ -83,5 +83,29 @@
     "abort": {
       "cannot_connect": "Can't reach hledger-web right now, so the account list can't be loaded. Try again when it's running."
     }
+  },
+  "entity": {
+    "sensor": {
+      "upcoming": {
+        "name": "Upcoming"
+      },
+      "overdue": {
+        "name": "Overdue"
+      },
+      "last_refresh": {
+        "name": "Last refresh"
+      },
+      "data_last_changed": {
+        "name": "Data last changed"
+      },
+      "transactions": {
+        "name": "Transactions"
+      }
+    },
+    "binary_sensor": {
+      "writable": {
+        "name": "Writable"
+      }
+    }
   }
 }

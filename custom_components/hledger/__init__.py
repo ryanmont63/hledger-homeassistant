@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from .config_flow import make_client
 from .coordinator import HledgerConfigEntry, HledgerCoordinator
 
-PLATFORMS: list[Platform] = []
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HledgerConfigEntry) -> bool:
