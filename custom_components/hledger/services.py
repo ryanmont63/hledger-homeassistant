@@ -69,7 +69,15 @@ def _loaded_entry(hass: HomeAssistant, entry_id: str) -> HledgerConfigEntry:
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None or entry.domain != DOMAIN:
         raise _error("entry_not_found")
-    if entry.state is not ConfigEntryState.LOADED:
+    # SETUP_IN_PROGRESS counts once the first refresh is in: the entry's own sensors
+    # appear (and can trigger templates that call this) before setup finishes.
+    coordinator = getattr(entry, "runtime_data", None)
+    ready = entry.state is ConfigEntryState.LOADED or (
+        entry.state is ConfigEntryState.SETUP_IN_PROGRESS
+        and coordinator is not None
+        and coordinator.data is not None
+    )
+    if not ready:
         raise _error("entry_not_loaded", name=entry.title)
     return entry
 

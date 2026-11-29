@@ -210,3 +210,40 @@ async def test_tomorrow_is_todays_date_not_the_refresh_date(hass, entry, freezer
     freezer.move_to("2026-11-30T20:00:00+00:00")  # two days on, no refresh in between
     r = await balance(hass, config_entry_id=entry.entry_id)
     assert r["end"] == "2026-12-01"
+
+
+async def test_answers_while_the_entry_finishes_setting_up(hass, aioclient_mock, freezer):
+    """A template triggered by 'Data last changed' appearing runs while the entry's
+    platforms are still being set up (state SETUP_IN_PROGRESS). The data is there."""
+    from homeassistant.core import callback
+    from homeassistant.helpers.event import async_track_state_change_event
+
+    freezer.move_to(NOON_PACIFIC)
+    mock_server(aioclient_mock)
+    e = make_entry(hass)
+    answers, errors = [], []
+
+    async def ask():
+        try:
+            answers.append(await balance(hass, config_entry_id=e.entry_id, account=["expenses"]))
+        except Exception as err:  # noqa: BLE001
+            errors.append(err)
+
+    @callback
+    def changed(event):
+        if event.data["new_state"] is not None:
+            states.append(e.state)
+            hass.async_create_task(ask())
+
+    states = []
+    async_track_state_change_event(hass, "sensor.ryan_data_last_changed", changed)
+    await setup(hass, e)
+    await hass.async_block_till_done()
+    assert errors == []
+    assert [a["total"] for a in answers] == [1447.2] * len(answers) and answers
+
+
+async def test_still_refuses_after_unload(hass, entry):
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with pytest.raises(ServiceValidationError):
+        await balance(hass, config_entry_id=entry.entry_id)
