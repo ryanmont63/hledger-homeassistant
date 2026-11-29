@@ -149,6 +149,75 @@
         "expenses": "Expense postings",
         "outflow": "Money leaving an account"
       }
+    },
+    "status": {
+      "options": {
+        "cleared": "Cleared (*)",
+        "pending": "Pending (!)",
+        "unmarked": "Unmarked"
+      }
+    }
+  },
+  "services": {
+    "balance": {
+      "name": "Balance",
+      "description": "Returns what hledger balance prints for a slice of a journal: a total in the main commodity, split by status, with one row per account. Answers come from the integration's last refresh. The response includes the hledger command that prints the same numbers; with Forecast on, replace PERIOD in it with the forecast period hledger-web was started with.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Journal",
+          "description": "The hledger journal to ask."
+        },
+        "account": {
+          "name": "Accounts",
+          "description": "Accounts to include, each with its subaccounts. Case doesn't matter. Leave empty for every account."
+        },
+        "begin": {
+          "name": "Begin",
+          "description": "Count postings dated on or after this date (hledger -b). Leave empty to start from the beginning."
+        },
+        "end": {
+          "name": "End",
+          "description": "Count postings dated before this date (hledger -e). Leave empty to count through today."
+        },
+        "status": {
+          "name": "Statuses",
+          "description": "Count only postings with these statuses (hledger -C, -P, -U). A posting's own mark wins over its transaction's. Leave empty for all."
+        },
+        "include_tags": {
+          "name": "Only with tags",
+          "description": "Count only postings that have every one of these tags, on the posting or its transaction. Tag names only; case doesn't matter."
+        },
+        "exclude_tags": {
+          "name": "Leave out tags",
+          "description": "Leave out postings that have any of these tags, on the posting or its transaction."
+        },
+        "depth": {
+          "name": "Depth",
+          "description": "One row per account, cut to this many levels (hledger --depth). Leave empty for one row per account as posted."
+        },
+        "real_only": {
+          "name": "Real postings only",
+          "description": "Leave out virtual (…) and […] postings, like hledger --real."
+        },
+        "forecast": {
+          "name": "Forecast",
+          "description": "Count ~ periodic transactions. They only exist if hledger-web was started with --forecast."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "That isn't an hledger journal. Choose one of the hledger integration's entries."
+    },
+    "entry_not_loaded": {
+      "message": "The hledger journal {name} isn't loaded right now. Check that hledger-web is reachable and the entry is enabled."
+    },
+    "unknown_accounts": {
+      "message": "These accounts aren't in the journal: {accounts}."
+    },
+    "begin_not_before_end": {
+      "message": "Begin must be before End."
     }
   }
 }

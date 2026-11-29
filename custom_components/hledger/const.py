@@ -42,3 +42,6 @@ MAX_OVERDUE_DAYS = 3650
 ITEM_CEILING = 1000
 WRITE_PROBE_INTERVAL = timedelta(hours=1)
 REQUEST_TIMEOUT = 30  # seconds
+
+# The hledger.balance action
+SERVICE_BALANCE = "balance"

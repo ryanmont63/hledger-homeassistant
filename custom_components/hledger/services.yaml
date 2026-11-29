@@ -1,0 +1,52 @@
+balance:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: hledger
+    account:
+      example: "expenses"
+      selector:
+        text:
+          multiple: true
+    begin:
+      example: "2026-11-01"
+      selector:
+        date:
+    end:
+      example: "2026-12-01"
+      selector:
+        date:
+    status:
+      selector:
+        select:
+          multiple: true
+          translation_key: status
+          options:
+            - cleared
+            - pending
+            - unmarked
+    include_tags:
+      selector:
+        text:
+          multiple: true
+    exclude_tags:
+      example: "bucket"
+      selector:
+        text:
+          multiple: true
+    depth:
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+    real_only:
+      default: false
+      selector:
+        boolean:
+    forecast:
+      default: false
+      selector:
+        boolean:
