@@ -163,6 +163,99 @@ last journal it could read when a new edit breaks it, and gives no error. If
 "Data last changed" doesn't move after you save, run `hledger check` on your
 journal.
 
+## The `hledger.balance` action
+
+Ask what `hledger balance` would print for any slice of your journal: a date
+range, some statuses, with or without certain tags. The answer comes back as
+the action's response, so a template sensor can keep it as its state. Use it
+for anything the balance sensors don't cover, like "spent this pay period" or
+"bills still pending before payday".
+
+```yaml
+action: hledger.balance
+data:
+  config_entry_id: 01JX...          # your journal's entry
+  account: expenses
+  begin: "2026-11-20"
+  status: [cleared, unmarked]
+  exclude_tags: bucket
+  depth: 2
+response_variable: spent
+```
+
+Response:
+
+```yaml
+total: 30.0
+cleared: 0.0
+pending: 0.0
+unmarked: 30.0
+accounts: {expenses:household: 30.0}   # one row per account; zero rows left out
+other_commodities: {}
+begin: "2026-11-20"
+end: "2026-11-29"
+hledger_command: "hledger bal -b 2026-11-20 -e 2026-11-29 -N --depth 2 -C -U 'not:tag:^bucket$' '^expenses(:|$)'"
+data_as_of: "2026-11-28T20:00:00+00:00"
+```
+
+| Field | | hledger |
+|---|---|---|
+| `config_entry_id` | required: which journal. Pick it in the action editor; in YAML it's the entry id (in the address bar on the entry's page) | |
+| `account` | one or more accounts, each with its subaccounts; empty = every account | `'^account(:\|$)'` |
+| `begin` | count postings dated on or after this date | `-b` |
+| `end` | count postings dated before this date; default tomorrow, i.e. through today | `-e` |
+| `status` | `cleared`, `pending`, `unmarked`; default all | `-C` `-P` `-U` |
+| `include_tags` | only postings with every one of these tags | `tag:'^name$'` |
+| `exclude_tags` | leave out postings with any of these tags | `not:tag:'^name$'` |
+| `depth` | one row per account cut to this many levels | `--depth` |
+| `real_only` | leave out virtual `(…)` and `[…]` postings | `--real` |
+| `forecast` | count `~` periodic transactions (needs hledger-web `--forecast`) | `--forecast` |
+
+The rules are hledger's, and the tests check each one against real hledger:
+a posting's own date (`; date:`) and status mark win over its transaction's; a
+posting has its transaction's tags too (a `bucket:` tag on the transaction line
+excludes all its postings); account and tag names ignore case. Only the main
+commodity is added up; others are listed in `other_commodities`. To flip the
+sign, negate in the template (`{{ -spent.total }}`).
+
+Answers come from the integration's last refresh (`data_as_of`); calling the
+action never contacts hledger-web. It fails, with a message saying why, for an
+account that isn't in the journal, a `begin` that isn't before `end`, or a
+journal that isn't loaded.
+
+With `forecast: true`, the reported command says `--forecast=PERIOD`: replace
+`PERIOD` with the period hledger-web was started with, since that decides
+which `~` transactions exist.
+
+To keep an answer as a sensor, use a trigger-based template that calls the
+action and refreshes when "Data last changed" moves:
+
+```yaml
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: state
+        entity_id: sensor.ryan_data_last_changed
+        not_to: [unavailable, unknown]
+    actions:
+      - action: hledger.balance
+        data:
+          config_entry_id: 01JX...
+          account: expenses:food
+          begin: "{{ now().date().replace(day=1) }}"
+        response_variable: food
+    sensor:
+      - name: Ryan food this month
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ food.total }}"
+```
+
+[`examples/budget.yaml`](examples/budget.yaml) builds a whole pay-period
+budget this way.
+
 ## Options
 
 **Settings → Devices & services → hledger → Configure**
@@ -196,6 +289,12 @@ All of these are tested against a real (test) Home Assistant.
   - create an all-day calendar event per upcoming transaction (e.g. Local
     Calendar), skipping ones already there. Your phone's calendar app or the
     Home Assistant app then shows what's due.
+- [`examples/budget.yaml`](examples/budget.yaml): a pay-period envelope
+  budget on the `hledger.balance` action: days left in the pay period, total
+  and per-category remaining and spent, pending bills before payday, safe to
+  spend (total and per day), and recurring bills due. Each sensor shows the
+  hledger command behind it. Its "safe to spend" is a different sensor from
+  the one in `templates.yaml`; use one or the other.
 - [`examples/templates.yaml`](examples/templates.yaml):
   - an envelope balance with the sign flipped
   - safe to spend: checking minus upcoming costs dated after today (overdue

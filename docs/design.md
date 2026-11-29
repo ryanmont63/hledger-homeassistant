@@ -299,6 +299,8 @@ notification, add to a to-do list, create calendar events. Per-user section
 
 1. **Period-change sensors** (spent this month / this pay cycle) computed from
    transactions, which is correct under back-dated edits, unlike `utility_meter`.
+   *Done in 0.2.0 as the general `hledger.balance` action instead of fixed
+   sensors: see `docs/superpowers/specs/2026-11-28-balance-action-design.md`.*
 2. **Statistics backfill:** import past daily balances into long-term stats
    so charts have history on day one.
 3. **Add-on** packaging `hledger-web` reading a journal from `/share`. amd64

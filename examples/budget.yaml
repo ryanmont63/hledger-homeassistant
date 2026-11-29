@@ -1,0 +1,180 @@
+# Pay-period budget sensors built on the hledger.balance action.
+#
+# These rebuild an envelope-budget setup: money is allocated to expense
+# accounts by negative postings tagged `bucket:`, paydays come every 14 days,
+# and pending (!) entries are bills still to pay. Each sensor names the hledger
+# command that prints the same number; the action's own response also carries
+# it as `hledger_command`.
+#
+# To use: put this under `template:` in configuration.yaml (or a package),
+# replace YOUR_HLEDGER_ENTRY_ID with your journal's entry id, and set the pay
+# period below. The entry id is in the address bar on the integration's entry
+# page (Settings → Devices & services → hledger → the entry; the long id after
+# `config_entry=`), or pick the journal in Developer tools → Actions →
+# "hledger: Balance" and switch to YAML mode to see it.
+#
+# For "Recurring due", set the integration's options to Upcoming window 14 days
+# and Overdue window 0 (no limit).
+#
+# Replace "ryan" with your entry's name, and `$` with your main commodity.
+
+template:
+  - triggers:
+      - trigger: time_pattern # catches the date rolling over
+        minutes: "/5"
+      - trigger: state # the journal changed
+        entity_id: sensor.ryan_data_last_changed
+        not_to: [unavailable, unknown] # e.g. while the integration reloads
+      - trigger: homeassistant
+        event: start
+    actions:
+      - variables:
+          journal: YOUR_HLEDGER_ENTRY_ID
+          payday_anchor: "2026-01-02" # any payday
+          period_days: 14 # paydays every 14 days
+      - variables:
+          # The pay period containing today: start inclusive, end exclusive (the
+          # next payday). hledger: -p "every 2 weeks from 2026-01-02".
+          period_start: >
+            {% set a = as_datetime(payday_anchor).date() %}
+            {{ a + timedelta(days=((now().date() - a).days // period_days) * period_days) }}
+          period_end: "{{ as_datetime(period_start).date() + timedelta(days=period_days) }}"
+      # hledger bal expenses --depth 2 -U -C -e tomorrow --invert
+      - action: hledger.balance
+        data:
+          config_entry_id: "{{ journal }}"
+          account: expenses
+          status: [cleared, unmarked]
+          depth: 2
+        response_variable: remaining
+      # hledger bal expenses --depth 2 -U -C -b PERIOD_START -e tomorrow not:tag:bucket
+      - action: hledger.balance
+        data:
+          config_entry_id: "{{ journal }}"
+          account: expenses
+          begin: "{{ period_start }}"
+          status: [cleared, unmarked]
+          exclude_tags: bucket
+          depth: 2
+        response_variable: spent
+      # hledger bal expenses -b PERIOD_START -e PERIOD_END status:! not:tag:bucket
+      - action: hledger.balance
+        data:
+          config_entry_id: "{{ journal }}"
+          account: expenses
+          begin: "{{ period_start }}"
+          end: "{{ period_end }}"
+          status: pending
+          exclude_tags: bucket
+        response_variable: projected
+      # hledger bal expenses -e PERIOD_END --invert
+      - action: hledger.balance
+        data:
+          config_entry_id: "{{ journal }}"
+          account: expenses
+          end: "{{ period_end }}"
+        response_variable: safe
+      - variables:
+          days_left: "{{ (as_datetime(period_end).date() - now().date()).days }}"
+          # Pending entries tagged Recurring, overdue or due in the next 14 days.
+          recurring: >
+            {% set ns = namespace(items=[]) %}
+            {% set items = (state_attr('sensor.ryan_overdue', 'items') or [])
+                         + (state_attr('sensor.ryan_upcoming', 'items') or []) %}
+            {% for i in items if i.status == 'pending' %}
+              {% for k, v in i.tags.items() if k | lower == 'recurring' %}
+                {% set money = i.postings | selectattr('commodity', 'eq', '$') %}
+                {% set ns.items = ns.items + [{
+                     'date': i.date,
+                     'days_until': i.days_until,
+                     'name': v or i.description,
+                     'amount': money | selectattr('amount', 'gt', 0) | map(attribute='amount') | sum | round(2),
+                     'from': (i.postings | selectattr('amount', 'lt', 0) | map(attribute='account') | first) or none,
+                   }] %}
+              {% endfor %}
+            {% endfor %}
+            {{ ns.items | sort(attribute='date') }}
+    sensor:
+      - name: Ryan pay period days left
+        unique_id: ryan_budget_pay_period_days_left
+        unit_of_measurement: d
+        state: "{{ days_left }}"
+        attributes:
+          start: "{{ period_start }}"
+          end: "{{ period_end }}"
+
+      # Envelope balances, sign flipped so positive = left to spend. The
+      # `accounts` attribute has one row per category.
+      - name: Ryan total remaining
+        unique_id: ryan_budget_total_remaining
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ -remaining.total }}"
+        attributes:
+          accounts: >
+            {% set ns = namespace(rows={}) %}
+            {% for a, v in remaining.accounts.items() %}
+              {% set ns.rows = dict(ns.rows, **{a: -v}) %}
+            {% endfor %}
+            {{ ns.rows }}
+          hledger_command: "{{ remaining.hledger_command }} --invert"
+
+      # Real spending this pay period so far, bucket allocations left out.
+      - name: Ryan total spent
+        unique_id: ryan_budget_total_spent
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ spent.total }}"
+        attributes:
+          accounts: "{{ spent.accounts }}"
+          hledger_command: "{{ spent.hledger_command }}"
+
+      # Pending bills dated in this pay period.
+      - name: Ryan projected bills
+        unique_id: ryan_budget_projected_bills
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ projected.total }}"
+        attributes:
+          hledger_command: "{{ projected.hledger_command }}"
+
+      # Envelope balances after everything dated before the next payday,
+      # pending bills included.
+      - name: Ryan safe to spend
+        unique_id: ryan_budget_safe_to_spend
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ -safe.total }}"
+        attributes:
+          hledger_command: "{{ safe.hledger_command }} --invert"
+
+      - name: Ryan safe to spend per day
+        unique_id: ryan_budget_safe_to_spend_per_day
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: "{{ (-safe.total / ([days_left | int, 1] | max)) | round(2) }}"
+
+      - name: Ryan recurring due
+        unique_id: ryan_budget_recurring_due
+        icon: mdi:calendar-alert
+        state: "{{ recurring | count }}"
+        attributes:
+          items: "{{ recurring }}"
+          total: "{{ recurring | map(attribute='amount') | sum | round(2) }}"
+          next: "{{ recurring | first if recurring else none }}"
+
+  # One category, from the `accounts` attribute. Copy for each one you want as
+  # its own sensor (a category with nothing in it is missing from the rows: 0).
+  - sensor:
+      - name: Ryan food remaining
+        unique_id: ryan_budget_food_remaining
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        availability: "{{ state_attr('sensor.ryan_total_remaining', 'accounts') is mapping }}"
+        state: "{{ state_attr('sensor.ryan_total_remaining', 'accounts').get('expenses:food', 0) }}"
