@@ -169,7 +169,7 @@
         },
         "account": {
           "name": "Accounts",
-          "description": "Accounts to include, each with its subaccounts. Case doesn't matter. Leave empty for every account."
+          "description": "Accounts to include, each with its subaccounts. Case doesn't matter. Leave empty for every account. Accounts not in the journal count as zero and are listed in the response's unknown_accounts."
         },
         "begin": {
           "name": "Begin",
@@ -185,7 +185,7 @@
         },
         "include_tags": {
           "name": "Only with tags",
-          "description": "Count only postings that have every one of these tags, on the posting or its transaction. Tag names only; case doesn't matter."
+          "description": "Count only postings that have every one of these tags, on the posting or its transaction. Tag names only, without a value; case doesn't matter."
         },
         "exclude_tags": {
           "name": "Leave out tags",
@@ -213,11 +213,11 @@
     "entry_not_loaded": {
       "message": "The hledger journal {name} isn't loaded right now. Check that hledger-web is reachable and the entry is enabled."
     },
-    "unknown_accounts": {
-      "message": "These accounts aren't in the journal: {accounts}."
-    },
     "begin_not_before_end": {
       "message": "Begin must be before End."
+    },
+    "bad_tag": {
+      "message": "These aren't tag names hledger would match as written: {tags}. Use the tag's name alone, without a value, spaces, or a leading underscore."
     }
   }
 }

@@ -102,12 +102,49 @@ async def test_whole_journal_by_default(hass, entry):
     assert r["hledger_command"] == "hledger bal -e 2026-11-29 -N"
 
 
-async def test_unknown_account(hass, entry):
-    with pytest.raises(ServiceValidationError) as err:
-        await balance(hass, config_entry_id=entry.entry_id, account=["expenses", "nope", "gone"])
-    assert err.value.translation_key == "unknown_accounts"
-    assert err.value.translation_placeholders == {"accounts": "nope, gone"}
-    assert str(err.value) == "These accounts aren't in the journal: nope, gone"
+async def test_unknown_account_answers_zero_and_says_so(hass, entry):
+    """Like hledger: no match prints nothing. Declared-but-unused accounts look the same
+    (hledger-web doesn't report them), so this mustn't stop a template's actions."""
+    r = await balance(hass, config_entry_id=entry.entry_id, account=["expenses:food", "nope", "gone"])
+    assert r["total"] == 85.2
+    assert r["unknown_accounts"] == ["nope", "gone"]
+    ok = await balance(hass, config_entry_id=entry.entry_id, account=["expenses"])
+    assert ok["unknown_accounts"] == []
+
+
+@pytest.mark.parametrize("tag", ["bucket=food", "a:b", "two words", "_generated-transaction", ""])
+async def test_tag_names_hledger_would_read_differently_are_rejected(hass, entry, tag):
+    """hledger reads tag:a=b as a value match; hidden _ tags aren't visible here."""
+    for field in ("include_tags", "exclude_tags"):
+        if tag == "":
+            r = await balance(hass, config_entry_id=entry.entry_id, **{field: [tag]})
+            assert r["hledger_command"] == "hledger bal -e 2026-11-29 -N"  # blank entries ignored
+            continue
+        with pytest.raises(ServiceValidationError) as err:
+            await balance(hass, config_entry_id=entry.entry_id, **{field: [tag]})
+        assert err.value.translation_key == "bad_tag"
+        assert err.value.translation_placeholders == {"tags": tag}
+
+
+async def test_blank_values_from_templates_mean_not_given(hass, entry):
+    """A template like begin: "{{ x if c else '' }}" must be able to leave a field out."""
+    r = await balance(
+        hass, config_entry_id=entry.entry_id, account=["", "expenses"], begin="", end="",
+        depth=None, status=[""],
+    )
+    assert r["begin"] is None and r["end"] == "2026-11-29"
+    assert r["total"] == 1447.2
+    assert r["hledger_command"] == "hledger bal -e 2026-11-29 -N '^expenses(:|$)'"
+
+
+async def test_datetimes_are_taken_as_their_date(hass, entry):
+    from datetime import datetime as dt
+
+    r = await balance(
+        hass, config_entry_id=entry.entry_id, account=["expenses"],
+        begin=dt(2026, 11, 20, 9, 30), end=dt(2026, 11, 29, 0, 0),
+    )
+    assert (r["begin"], r["end"], r["total"]) == ("2026-11-20", "2026-11-29", 90.0)
 
 
 async def test_begin_must_be_before_end(hass, entry):
@@ -151,10 +188,9 @@ async def test_two_journals(hass, entry, aioclient_mock):
     second.add_to_hass(hass)
     await setup(hass, second)
     a = await balance(hass, config_entry_id=entry.entry_id, account=["expenses"])
-    with pytest.raises(ServiceValidationError):  # Alex's empty journal has no expenses
-        await balance(hass, config_entry_id=second.entry_id, account=["expenses"])
-    b = await balance(hass, config_entry_id=second.entry_id)
+    b = await balance(hass, config_entry_id=second.entry_id, account=["expenses"])
     assert (a["total"], b["total"]) == (1447.2, 0.0)
+    assert (a["unknown_accounts"], b["unknown_accounts"]) == ([], ["expenses"])  # Alex's is empty
 
 
 async def test_action_exists_without_entries(hass):

@@ -430,7 +430,7 @@ class QueryResult:
 
 
 def _folded_match(account: str, selected: list[str]) -> bool:
-    a = account.casefold()
+    a = account.lower()
     return any(a == s or a.startswith(s + ":") for s in selected)
 
 
@@ -438,11 +438,12 @@ def query(journal: Journal, q: Query, commodity: str) -> QueryResult:
     """What `query_command(q)` prints for the main commodity, computed from the journal.
 
     hledger's rules: a posting's own date and status win over its transaction's; a
-    posting has its transaction's tags too; account and tag names ignore case.
+    posting has its transaction's tags too; account and tag names ignore case
+    letter by letter (str.lower, not casefold: hledger doesn't match "ss" to "ß").
     """
-    selected = [a.casefold() for a in q.accounts]
-    include = {t.casefold() for t in q.include_tags}
-    exclude = {t.casefold() for t in q.exclude_tags}
+    selected = [a.lower() for a in q.accounts]
+    include = {t.lower() for t in q.include_tags}
+    exclude = {t.lower() for t in q.exclude_tags}
     statuses = q.statuses or frozenset(STATUSES)
     parts = dict.fromkeys(STATUSES, ZERO)
     rows: dict[str, Decimal] = {}
@@ -450,7 +451,7 @@ def query(journal: Journal, q: Query, commodity: str) -> QueryResult:
     for t in journal.transactions:
         if t.generated and not q.forecast:
             continue
-        txn_tags = {name.casefold() for name in t.tags}
+        txn_tags = {name.lower() for name in t.tags}
         for p in t.postings:
             if p.date >= q.end or (q.begin is not None and p.date < q.begin):
                 continue
@@ -458,7 +459,7 @@ def query(journal: Journal, q: Query, commodity: str) -> QueryResult:
                 continue
             if selected and not _folded_match(p.account, selected):
                 continue
-            tags = txn_tags | {name.casefold() for name in p.tags}
+            tags = txn_tags | {name.lower() for name in p.tags}
             if not include <= tags or exclude & tags:
                 continue
             row = ":".join(p.account.split(":")[: q.depth]) if q.depth else p.account
@@ -504,5 +505,5 @@ def query_command(q: Query, auto: bool = False) -> str:
 
 def unknown_accounts(journal: Journal, accounts: Iterable[str]) -> list[str]:
     """The given accounts that aren't in the journal (parents count), ignoring case."""
-    known = {a.casefold() for a in account_names(journal)}
-    return [a for a in accounts if a.casefold() not in known]
+    known = {a.lower() for a in account_names(journal)}
+    return [a for a in accounts if a.lower() not in known]

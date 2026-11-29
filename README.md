@@ -195,6 +195,7 @@ other_commodities: {}
 begin: "2026-11-20"
 end: "2026-11-29"
 hledger_command: "hledger bal -b 2026-11-20 -e 2026-11-29 -N --depth 2 -C -U 'not:tag:^bucket$' '^expenses(:|$)'"
+unknown_accounts: []
 data_as_of: "2026-11-28T20:00:00+00:00"
 ```
 
@@ -219,9 +220,14 @@ commodity is added up; others are listed in `other_commodities`. To flip the
 sign, negate in the template (`{{ -spent.total }}`).
 
 Answers come from the integration's last refresh (`data_as_of`); calling the
-action never contacts hledger-web. It fails, with a message saying why, for an
-account that isn't in the journal, a `begin` that isn't before `end`, or a
-journal that isn't loaded.
+action never contacts hledger-web. An account that isn't in the journal counts
+as zero, as in hledger, and is listed in the response's `unknown_accounts`
+(check it for typos; an account that is declared but has no postings yet shows
+up there too, because hledger-web doesn't report those). The action fails, with
+a message saying why, for a `begin` that isn't before `end`, a tag name hledger
+would read differently (`name=value`, spaces, `:`, or a hidden `_name`), or a
+journal that isn't loaded. A blank field, as a template gives for "leave it
+out", counts as not given.
 
 With `forecast: true`, the reported command says `--forecast=PERIOD`: replace
 `PERIOD` with the period hledger-web was started with, since that decides

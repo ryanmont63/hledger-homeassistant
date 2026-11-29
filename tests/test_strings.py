@@ -8,7 +8,7 @@ from pathlib import Path
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "hledger"
 # Placeholders HA fills in, and where. Anything else in braces is a bug.
-ALLOWED_PLACEHOLDERS = {"issues": {"name", "accounts"}, "exceptions": {"name", "accounts"}}
+ALLOWED_PLACEHOLDERS = {"issues": {"name", "accounts"}, "exceptions": {"name", "tags"}}
 
 
 def strings():
@@ -55,7 +55,7 @@ def test_every_action_field_has_text():
 def test_every_exception_has_a_message():
     source = (COMPONENT / "services.py").read_text()
     used = set(re.findall(r'_error\("(\w+)"', source))
-    assert used == {"entry_not_found", "entry_not_loaded", "unknown_accounts", "begin_not_before_end"}
+    assert used == {"entry_not_found", "entry_not_loaded", "bad_tag", "begin_not_before_end"}
     assert used <= set(strings()["exceptions"])
 
 

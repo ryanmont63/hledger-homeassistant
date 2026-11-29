@@ -16,12 +16,13 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-23.00",
    "expenses:virt": "4.00"
   },
-  "total": "-70.00"
+  "total": "-68.00"
  },
  {
   "name": "cleared_only",
@@ -43,11 +44,12 @@
   ],
   "rows": {
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "11.00",
    "expenses:pets": "-50.00"
   },
-  "total": "-134.00"
+  "total": "-132.00"
  },
  {
   "name": "pending_only",
@@ -120,12 +122,13 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-50.00",
    "expenses:virt": "4.00"
   },
-  "total": "-97.00"
+  "total": "-95.00"
  },
  {
   "name": "begin_only",
@@ -290,12 +293,13 @@
   ],
   "rows": {
    "expenses": "3.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "27.00",
    "expenses:virt": "4.00"
   },
-  "total": "80.00"
+  "total": "82.00"
  },
  {
   "name": "exclude_buckets_not_bucket",
@@ -318,12 +322,13 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-30.00",
    "expenses:virt": "4.00"
   },
-  "total": "-77.00"
+  "total": "-75.00"
  },
  {
   "name": "exclude_two_tags",
@@ -346,11 +351,12 @@
    "^expenses(:|$)"
   ],
   "rows": {
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "11.00",
    "expenses:pets": "27.00"
   },
-  "total": "43.00"
+  "total": "45.00"
  },
  {
   "name": "tag_case",
@@ -398,6 +404,42 @@
   "total": "-54.00"
  },
  {
+  "name": "sharp_s_upper",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "EXPENSES:STRASSE"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^EXPENSES:STRASSE(:|$)"
+  ],
+  "rows": {},
+  "total": "0"
+ },
+ {
+  "name": "sharp_s_exact_case_folded",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses:stra\u00dfe"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses:stra\u00dfe(:|$)"
+  ],
+  "rows": {
+   "expenses:Stra\u00dfe": "2.00"
+  },
+  "total": "2.00"
+ },
+ {
   "name": "overlapping_accounts",
   "query": {
    "end": "2026-11-29",
@@ -416,12 +458,13 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-23.00",
    "expenses:virt": "4.00"
   },
-  "total": "-70.00"
+  "total": "-68.00"
  },
  {
   "name": "two_accounts",
@@ -440,10 +483,10 @@
    "^assets:check(:|$)"
   ],
   "rows": {
-   "assets:check": "74.00",
+   "assets:check": "72.00",
    "expenses:pets": "-23.00"
   },
-  "total": "51.00"
+  "total": "49.00"
  },
  {
   "name": "depth_1",
@@ -463,9 +506,9 @@
    "^expenses(:|$)"
   ],
   "rows": {
-   "expenses": "-70.00"
+   "expenses": "-68.00"
   },
-  "total": "-70.00"
+  "total": "-68.00"
  },
  {
   "name": "depth_2",
@@ -487,11 +530,12 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "46.00",
    "expenses:pets": "-23.00",
    "expenses:virt": "4.00"
   },
-  "total": "-70.00"
+  "total": "-68.00"
  },
  {
   "name": "real_only",
@@ -512,11 +556,12 @@
   "rows": {
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "5.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-23.00"
   },
-  "total": "-74.00"
+  "total": "-72.00"
  },
  {
   "name": "forecast_december",
@@ -573,9 +618,10 @@
    "-N"
   ],
   "rows": {
-   "assets:check": "-926.00",
+   "assets:check": "-928.00",
    "expenses": "3.00",
    "expenses:Food": "-100.00",
+   "expenses:Stra\u00dfe": "2.00",
    "expenses:food": "1005.00",
    "expenses:food:grocery": "41.00",
    "expenses:pets": "-23.00",

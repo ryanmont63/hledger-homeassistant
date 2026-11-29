@@ -136,6 +136,8 @@ def test_rows_with_only_other_commodities_are_left_out(journal):
 
 def test_unknown_accounts(journal):
     assert unknown_accounts(journal, ["expenses", "EXPENSES:FOOD", "expenses:food:grocery", "nope"]) == ["nope"]
+    # hledger compares letter by letter: STRASSE isn't Straße
+    assert unknown_accounts(journal, ["EXPENSES:STRASSE", "Expenses:STRAßE"]) == ["EXPENSES:STRASSE"]
 
 
 # --- the capture is still what hledger prints -------------------------------------------

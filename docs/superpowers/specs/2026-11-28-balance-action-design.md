@@ -93,10 +93,19 @@ integration entry" (*builder's call*); its label is "Journal".
   `forecast: true`.
 - **Commodities:** only the entry's main commodity is added up; others are
   reported separately, as the sensors do.
-- **Unknown account:** an account not in the journal (parents included) is an
-  error, not a silent zero (*builder's call*: a typo or a renamed account
-  should be visible; the template sensor goes unavailable and the log says
-  why).
+- **Unknown account:** an account not in the journal (parents included)
+  counts as zero, as in hledger, and is listed in the response's
+  `unknown_accounts` (*revised after the final review*: hledger-web doesn't
+  report declared-but-unused accounts, so a new envelope declared before its
+  first posting looked like a typo, and an error there stopped every sensor in
+  the template's trigger block).
+- **Tag names** with `=`, `:`, whitespace or a leading `_` are an error:
+  hledger reads `tag:a=b` as a value match and hidden tags aren't visible
+  here, so the answer would differ from the command.
+- **Case** is compared with `str.lower`, letter by letter, as hledger does
+  (`casefold` would match `STRASSE` to `Straße`; hledger doesn't).
+- **Blank values** (empty strings, null) for optional fields, and blank list
+  entries, count as not given, so templates can leave a field out.
 - **begin ≥ end:** an error (*builder's call*).
 - **Rows (`accounts`):** each matched posting's account cut to `depth`
   segments (or left whole with no `depth`), amounts summed per row. Rows that
@@ -121,7 +130,8 @@ accounts:                # rows, sorted by name; zero rows left out
 other_commodities: {}    # e.g. {"EUR": 12.5}: summed across rows, zero left out
 begin: "2026-11-27"      # null when not given
 end: "2026-11-29"        # the end actually used
-hledger_command: "hledger bal -b 2026-11-27 -e 2026-11-29 -N --depth 2 -C -U not:tag:'^bucket$' '^expenses(:|$)'"
+hledger_command: "hledger bal -b 2026-11-27 -e 2026-11-29 -N --depth 2 -C -U 'not:tag:^bucket$' '^expenses(:|$)'"
+unknown_accounts: []     # given accounts not in the journal (count as zero)
 data_as_of: "2026-11-29T04:19:54+00:00"   # the refresh the answer came from
 ```
 

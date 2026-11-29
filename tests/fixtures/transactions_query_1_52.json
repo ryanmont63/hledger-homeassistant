@@ -142,23 +142,23 @@
  },
  {
   "tcode": "",
-  "tcomment": "trip:a, extra:1\n",
-  "tdate": "2026-11-05",
+  "tcomment": "",
+  "tdate": "2026-11-03",
   "tdate2": null,
-  "tdescription": "Groceries",
+  "tdescription": "Toll",
   "tindex": 2,
   "tpostings": [
    {
-    "paccount": "expenses:food:grocery",
+    "paccount": "expenses:Stra\u00dfe",
     "pamount": [
      {
       "acommodity": "$",
       "acost": null,
       "acostbasis": null,
       "aquantity": {
-       "decimalMantissa": 3000,
+       "decimalMantissa": 200,
        "decimalPlaces": 2,
-       "floatingPoint": 30
+       "floatingPoint": 2
       },
       "astyle": {
        "ascommodityside": "L",
@@ -193,9 +193,9 @@
       "acost": null,
       "acostbasis": null,
       "aquantity": {
-       "decimalMantissa": -3000,
+       "decimalMantissa": -200,
        "decimalPlaces": 2,
-       "floatingPoint": -30
+       "floatingPoint": -2
       },
       "astyle": {
        "ascommodityside": "L",
@@ -236,37 +236,28 @@
     "sourceName": "/journals/query.journal"
    }
   ],
-  "tstatus": "Unmarked",
-  "ttags": [
-   [
-    "trip",
-    "a"
-   ],
-   [
-    "extra",
-    "1"
-   ]
-  ]
+  "tstatus": "Cleared",
+  "ttags": []
  },
  {
   "tcode": "",
-  "tcomment": "",
-  "tdate": "2026-11-06",
+  "tcomment": "trip:a, extra:1\n",
+  "tdate": "2026-11-05",
   "tdate2": null,
-  "tdescription": "Vet",
+  "tdescription": "Groceries",
   "tindex": 3,
   "tpostings": [
    {
-    "paccount": "expenses:pets",
+    "paccount": "expenses:food:grocery",
     "pamount": [
      {
       "acommodity": "$",
       "acost": null,
       "acostbasis": null,
       "aquantity": {
-       "decimalMantissa": 2000,
+       "decimalMantissa": 3000,
        "decimalPlaces": 2,
-       "floatingPoint": 20
+       "floatingPoint": 30
       },
       "astyle": {
        "ascommodityside": "L",
@@ -284,17 +275,12 @@
      }
     ],
     "pbalanceassertion": null,
-    "pcomment": "date:2026-11-20\n",
-    "pdate": "2026-11-20",
+    "pcomment": "",
+    "pdate": null,
     "pdate2": null,
     "poriginal": null,
     "pstatus": "Unmarked",
-    "ptags": [
-     [
-      "date",
-      "2026-11-20"
-     ]
-    ],
+    "ptags": [],
     "ptransaction_": "3",
     "ptype": "RegularPosting"
    },
@@ -306,9 +292,9 @@
       "acost": null,
       "acostbasis": null,
       "aquantity": {
-       "decimalMantissa": -2000,
+       "decimalMantissa": -3000,
        "decimalPlaces": 2,
-       "floatingPoint": -20
+       "floatingPoint": -30
       },
       "astyle": {
        "ascommodityside": "L",
@@ -349,6 +335,119 @@
     "sourceName": "/journals/query.journal"
    }
   ],
+  "tstatus": "Unmarked",
+  "ttags": [
+   [
+    "trip",
+    "a"
+   ],
+   [
+    "extra",
+    "1"
+   ]
+  ]
+ },
+ {
+  "tcode": "",
+  "tcomment": "",
+  "tdate": "2026-11-06",
+  "tdate2": null,
+  "tdescription": "Vet",
+  "tindex": 4,
+  "tpostings": [
+   {
+    "paccount": "expenses:pets",
+    "pamount": [
+     {
+      "acommodity": "$",
+      "acost": null,
+      "acostbasis": null,
+      "aquantity": {
+       "decimalMantissa": 2000,
+       "decimalPlaces": 2,
+       "floatingPoint": 20
+      },
+      "astyle": {
+       "ascommodityside": "L",
+       "ascommodityspaced": false,
+       "asdecimalmark": ".",
+       "asdigitgroups": [
+        ",",
+        [
+         3
+        ]
+       ],
+       "asprecision": 2,
+       "asrounding": "NoRounding"
+      }
+     }
+    ],
+    "pbalanceassertion": null,
+    "pcomment": "date:2026-11-20\n",
+    "pdate": "2026-11-20",
+    "pdate2": null,
+    "poriginal": null,
+    "pstatus": "Unmarked",
+    "ptags": [
+     [
+      "date",
+      "2026-11-20"
+     ]
+    ],
+    "ptransaction_": "4",
+    "ptype": "RegularPosting"
+   },
+   {
+    "paccount": "assets:check",
+    "pamount": [
+     {
+      "acommodity": "$",
+      "acost": null,
+      "acostbasis": null,
+      "aquantity": {
+       "decimalMantissa": -2000,
+       "decimalPlaces": 2,
+       "floatingPoint": -20
+      },
+      "astyle": {
+       "ascommodityside": "L",
+       "ascommodityspaced": false,
+       "asdecimalmark": ".",
+       "asdigitgroups": [
+        ",",
+        [
+         3
+        ]
+       ],
+       "asprecision": 2,
+       "asrounding": "NoRounding"
+      }
+     }
+    ],
+    "pbalanceassertion": null,
+    "pcomment": "",
+    "pdate": null,
+    "pdate2": null,
+    "poriginal": null,
+    "pstatus": "Unmarked",
+    "ptags": [],
+    "ptransaction_": "4",
+    "ptype": "RegularPosting"
+   }
+  ],
+  "tprecedingcomment": "",
+  "tsourcepos": [
+   {
+    "sourceColumn": 1,
+    "sourceLine": 17,
+    "sourceName": "/journals/query.journal"
+   },
+   {
+    "sourceColumn": 1,
+    "sourceLine": 20,
+    "sourceName": "/journals/query.journal"
+   }
+  ],
   "tstatus": "Pending",
   "ttags": []
  },
@@ -358,7 +457,7 @@
   "tdate": "2026-11-07",
   "tdate2": null,
   "tdescription": "Mixed",
-  "tindex": 4,
+  "tindex": 5,
   "tpostings": [
    {
     "paccount": "expenses:food",
@@ -394,7 +493,7 @@
     "poriginal": null,
     "pstatus": "Cleared",
     "ptags": [],
-    "ptransaction_": "4",
+    "ptransaction_": "5",
     "ptype": "RegularPosting"
    },
    {
@@ -436,7 +535,7 @@
       ""
      ]
     ],
-    "ptransaction_": "4",
+    "ptransaction_": "5",
     "ptype": "RegularPosting"
    },
    {
@@ -473,7 +572,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "4",
+    "ptransaction_": "5",
     "ptype": "RegularPosting"
    }
   ],
@@ -481,12 +580,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 17,
+    "sourceLine": 21,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 21,
+    "sourceLine": 25,
     "sourceName": "/journals/query.journal"
    }
   ],
@@ -499,7 +598,7 @@
   "tdate": "2026-11-08",
   "tdate2": null,
   "tdescription": "Direct",
-  "tindex": 5,
+  "tindex": 6,
   "tpostings": [
    {
     "paccount": "expenses",
@@ -535,7 +634,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "5",
+    "ptransaction_": "6",
     "ptype": "RegularPosting"
    },
    {
@@ -572,7 +671,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "5",
+    "ptransaction_": "6",
     "ptype": "VirtualPosting"
    },
    {
@@ -609,7 +708,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "5",
+    "ptransaction_": "6",
     "ptype": "RegularPosting"
    }
   ],
@@ -617,12 +716,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 22,
+    "sourceLine": 26,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 26,
+    "sourceLine": 30,
     "sourceName": "/journals/query.journal"
    }
   ],
@@ -640,7 +739,7 @@
   "tdate": "2026-11-09",
   "tdate2": null,
   "tdescription": "Cafe abroad",
-  "tindex": 6,
+  "tindex": 7,
   "tpostings": [
    {
     "paccount": "expenses:food",
@@ -671,7 +770,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "6",
+    "ptransaction_": "7",
     "ptype": "RegularPosting"
    },
    {
@@ -703,7 +802,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "6",
+    "ptransaction_": "7",
     "ptype": "RegularPosting"
    }
   ],
@@ -711,12 +810,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 27,
+    "sourceLine": 31,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 30,
+    "sourceLine": 34,
     "sourceName": "/journals/query.journal"
    }
   ],
@@ -729,7 +828,7 @@
   "tdate": "2026-11-25",
   "tdate2": null,
   "tdescription": "Late cleared",
-  "tindex": 7,
+  "tindex": 8,
   "tpostings": [
    {
     "paccount": "expenses:food:grocery",
@@ -765,7 +864,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "7",
+    "ptransaction_": "8",
     "ptype": "RegularPosting"
    },
    {
@@ -802,7 +901,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "7",
+    "ptransaction_": "8",
     "ptype": "RegularPosting"
    }
   ],
@@ -810,12 +909,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 31,
+    "sourceLine": 35,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 34,
+    "sourceLine": 38,
     "sourceName": "/journals/query.journal"
    }
   ],
@@ -828,7 +927,7 @@
   "tdate": "2050-01-01",
   "tdate2": null,
   "tdescription": "Far future",
-  "tindex": 8,
+  "tindex": 9,
   "tpostings": [
    {
     "paccount": "expenses:food",
@@ -864,7 +963,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "8",
+    "ptransaction_": "9",
     "ptype": "RegularPosting"
    },
    {
@@ -901,7 +1000,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "8",
+    "ptransaction_": "9",
     "ptype": "RegularPosting"
    }
   ],
@@ -909,12 +1008,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 39,
+    "sourceLine": 43,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 42,
+    "sourceLine": 46,
     "sourceName": "/journals/query.journal"
    }
   ],
@@ -927,7 +1026,7 @@
   "tdate": "2026-12-01",
   "tdate2": null,
   "tdescription": "",
-  "tindex": 9,
+  "tindex": 10,
   "tpostings": [
    {
     "paccount": "expenses:rent",
@@ -963,7 +1062,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "9",
+    "ptransaction_": "10",
     "ptype": "RegularPosting"
    },
    {
@@ -1000,7 +1099,7 @@
     "poriginal": null,
     "pstatus": "Unmarked",
     "ptags": [],
-    "ptransaction_": "9",
+    "ptransaction_": "10",
     "ptype": "RegularPosting"
    }
   ],
@@ -1008,12 +1107,12 @@
   "tsourcepos": [
    {
     "sourceColumn": 1,
-    "sourceLine": 35,
+    "sourceLine": 39,
     "sourceName": "/journals/query.journal"
    },
    {
     "sourceColumn": 1,
-    "sourceLine": 38,
+    "sourceLine": 42,
     "sourceName": "/journals/query.journal"
    }
   ],

@@ -6,6 +6,10 @@
     expenses:pets                         $-50.00
     assets:check
 
+2026-11-03 * Toll
+    expenses:Straße                         $2.00
+    assets:check
+
 2026-11-05 Groceries  ; trip:a, extra:1
     expenses:food:grocery                  $30.00
     assets:check

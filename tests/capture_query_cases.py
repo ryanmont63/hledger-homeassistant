@@ -48,6 +48,8 @@ CASES = {
     "exclude_two_tags": {"end": NOV29, "accounts": ["expenses"], "exclude_tags": ["bucket", "trip"]},
     "tag_case": {"end": NOV29, "accounts": ["expenses"], "include_tags": ["BUCKET"]},
     "account_case": {"end": NOV29, "accounts": ["EXPENSES:FOOD"]},
+    "sharp_s_upper": {"end": NOV29, "accounts": ["EXPENSES:STRASSE"]},
+    "sharp_s_exact_case_folded": {"end": NOV29, "accounts": ["expenses:straße"]},
     "overlapping_accounts": {"end": NOV29, "accounts": ["expenses", "expenses:food"]},
     "two_accounts": {"end": NOV29, "accounts": ["expenses:pets", "assets:check"]},
     "depth_1": {"end": NOV29, "accounts": ["expenses"], "depth": 1},
