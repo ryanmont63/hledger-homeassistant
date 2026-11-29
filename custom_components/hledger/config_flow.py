@@ -79,9 +79,9 @@ async def fetch_journal(hass: HomeAssistant, client: HledgerWebClient) -> ledger
     return await hass.async_add_executor_job(ledger.parse, raw)
 
 
-def _account_boxes(options: list[str]) -> SelectSelector:
-    """Accounts as a list of tick boxes."""
-    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
+def _account_picker(options: list[str]) -> SelectSelector:
+    """Several accounts, chosen in a searchable pop-up picker."""
+    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN))
 
 
 def _days(maximum: int) -> NumberSelector:
@@ -209,7 +209,7 @@ class HledgerConfigFlow(ConfigFlow, domain=DOMAIN):
         top_level = [n for n in names if ":" not in n]
         return self.async_show_form(
             step_id="accounts",
-            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _account_boxes(names)}),
+            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _account_picker(names)}),
         )
 
 
@@ -252,7 +252,7 @@ class HledgerOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _account_boxes(names),
+                    vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _account_picker(names),
                     # The selector itself rejects values outside min..max.
                     vol.Required(CONF_SCAN_INTERVAL, default=opts[CONF_SCAN_INTERVAL]): NumberSelector(
                         NumberSelectorConfig(
@@ -278,7 +278,7 @@ class HledgerOptionsFlow(OptionsFlow):
                     vol.Optional(CONF_HIDE_TAGS, default=opts[CONF_HIDE_TAGS]): TextSelector(
                         TextSelectorConfig(multiple=True)
                     ),
-                    vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _account_boxes(names),
+                    vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _account_picker(names),
                     vol.Required(
                         CONF_REAL_ONLY, default=opts[CONF_REAL_ONLY]
                     ): BooleanSelector(),

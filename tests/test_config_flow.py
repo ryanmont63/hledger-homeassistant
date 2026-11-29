@@ -294,17 +294,20 @@ def _selector(result, key):
     return schema[next(k for k in schema if k == key)]
 
 
-async def test_account_choosers_are_tick_boxes(hass, aioclient_mock):
+async def test_account_choosers_are_searchable_dropdowns(hass, aioclient_mock):
+    """Pop-up picker with search; 100+ tick boxes made the options screen unwieldy."""
     mock_server(aioclient_mock)
     result = await submit_user(hass, (await start(hass))["flow_id"])
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_COMMODITY: "$", CONF_CURRENCY: "USD"}
     )
-    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "list"
+    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "dropdown"
     entry = make_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "list"
-    assert _selector(result, CONF_ONLY_ACCOUNTS).config["mode"] == "list"
+    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "dropdown"
+    assert _selector(result, CONF_ONLY_ACCOUNTS).config["mode"] == "dropdown"
+    for key in (CONF_ACCOUNTS, CONF_ONLY_ACCOUNTS):
+        assert _selector(result, key).config["multiple"] is True
 
 
 async def test_options_outflow_needs_an_account(hass, aioclient_mock):
