@@ -8,6 +8,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -79,9 +80,22 @@ async def fetch_journal(hass: HomeAssistant, client: HledgerWebClient) -> ledger
     return await hass.async_add_executor_job(ledger.parse, raw)
 
 
-def _account_picker(options: list[str]) -> SelectSelector:
-    """Several accounts, chosen in a searchable pop-up picker."""
-    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN))
+def _account_boxes(options: list[str]) -> SelectSelector:
+    """Several accounts, as tick boxes."""
+    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
+
+
+# The options form keeps each account list in its own collapsed section.
+SECTIONS = {"balance_accounts": CONF_ACCOUNTS, "list_accounts": CONF_ONLY_ACCOUNTS}
+
+
+def _flatten(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Options form input with the account lists lifted out of their sections."""
+    flat = {k: v for k, v in user_input.items() if k not in SECTIONS}
+    for section_key, field in SECTIONS.items():
+        if field in (user_input.get(section_key) or {}):
+            flat[field] = user_input[section_key][field]
+    return flat
 
 
 def _days(maximum: int) -> NumberSelector:
@@ -209,13 +223,15 @@ class HledgerConfigFlow(ConfigFlow, domain=DOMAIN):
         top_level = [n for n in names if ":" not in n]
         return self.async_show_form(
             step_id="accounts",
-            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _account_picker(names)}),
+            data_schema=vol.Schema({vol.Required(CONF_ACCOUNTS, default=top_level): _account_boxes(names)}),
         )
 
 
 class HledgerOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input = _flatten(user_input)
         if user_input is not None and user_input.get(CONF_COST_MODE) == "outflow" and not user_input.get(
             CONF_COST_ACCOUNT
         ):
@@ -252,7 +268,12 @@ class HledgerOptionsFlow(OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _account_picker(names),
+                    vol.Required("balance_accounts"): section(
+                        vol.Schema(
+                            {vol.Required(CONF_ACCOUNTS, default=opts[CONF_ACCOUNTS]): _account_boxes(names)}
+                        ),
+                        {"collapsed": True},
+                    ),
                     # The selector itself rejects values outside min..max.
                     vol.Required(CONF_SCAN_INTERVAL, default=opts[CONF_SCAN_INTERVAL]): NumberSelector(
                         NumberSelectorConfig(
@@ -278,7 +299,12 @@ class HledgerOptionsFlow(OptionsFlow):
                     vol.Optional(CONF_HIDE_TAGS, default=opts[CONF_HIDE_TAGS]): TextSelector(
                         TextSelectorConfig(multiple=True)
                     ),
-                    vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _account_picker(names),
+                    vol.Required("list_accounts"): section(
+                        vol.Schema(
+                            {vol.Optional(CONF_ONLY_ACCOUNTS, default=opts[CONF_ONLY_ACCOUNTS]): _account_boxes(names)}
+                        ),
+                        {"collapsed": True},
+                    ),
                     vol.Required(
                         CONF_REAL_ONLY, default=opts[CONF_REAL_ONLY]
                     ): BooleanSelector(),

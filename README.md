@@ -169,7 +169,7 @@ journal.
 
 | Option | Default | |
 |---|---|---|
-| Balance sensor accounts | chosen at setup | removing one deletes its sensor |
+| Balance sensor accounts | chosen at setup | tick boxes in a collapsed section; unticking one deletes its sensor |
 | Refresh every | 300 s | 30 s to 1 day |
 | Measure a transaction's cost as | Expense postings | or *Money leaving an account* |
 | Expense account prefix | `expenses` | for *Expense postings*: postings here and in subaccounts make up `cost` |
@@ -178,7 +178,7 @@ journal.
 | Upcoming window | 7 days | 0–365; 0 = today only |
 | Overdue window | 30 days | 0–3650; 0 = no limit |
 | Hide transactions with these tags | none | applies to the upcoming and overdue lists |
-| Only list transactions touching these accounts | all | applies to the upcoming and overdue lists |
+| Upcoming and overdue: only these accounts | all | tick boxes in a collapsed section |
 | Real postings only | off | leaves out virtual `(…)` and `[…]` postings, like hledger's `--real`; the `hledger_command` includes `--real` |
 
 If a selected account disappears from your journal (renamed or removed), its

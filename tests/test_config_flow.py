@@ -228,14 +228,29 @@ NEW_OPTIONS = {
 }
 
 
+def as_form(options: dict) -> dict:
+    """What the options form submits: the account lists sit inside their sections."""
+    form = {k: v for k, v in options.items() if k not in (CONF_ACCOUNTS, CONF_ONLY_ACCOUNTS)}
+    form["balance_accounts"] = {CONF_ACCOUNTS: options[CONF_ACCOUNTS]}
+    if CONF_ONLY_ACCOUNTS in options:
+        form["list_accounts"] = {CONF_ONLY_ACCOUNTS: options[CONF_ONLY_ACCOUNTS]}
+    return form
+
+
+def section_selector(result, section_key, field):
+    schema = result["data_schema"].schema
+    sec = schema[next(k for k in schema if k == section_key)]
+    return sec, sec.schema.schema[next(k for k in sec.schema.schema if k == field)]
+
+
 async def test_options_flow_saves(hass, aioclient_mock):
     mock_server(aioclient_mock)
     entry = make_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "init"
-    accounts_key = next(k for k in result["data_schema"].schema if k == CONF_ACCOUNTS)
-    assert "expenses:food:groceries" in result["data_schema"].schema[accounts_key].config["options"]
-    result = await hass.config_entries.options.async_configure(result["flow_id"], NEW_OPTIONS)
+    _, accounts = section_selector(result, "balance_accounts", CONF_ACCOUNTS)
+    assert "expenses:food:groceries" in accounts.config["options"]
+    result = await hass.config_entries.options.async_configure(result["flow_id"], as_form(NEW_OPTIONS))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == NEW_OPTIONS
 
@@ -246,8 +261,8 @@ async def test_options_flow_keeps_missing_selected_account(hass, aioclient_mock)
     entry = make_entry(hass)
     hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_ACCOUNTS: ["expenses:gone"]})
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    accounts_key = next(k for k in result["data_schema"].schema if k == CONF_ACCOUNTS)
-    assert "expenses:gone" in result["data_schema"].schema[accounts_key].config["options"]
+    _, accounts = section_selector(result, "balance_accounts", CONF_ACCOUNTS)
+    assert "expenses:gone" in accounts.config["options"]
 
 
 async def test_options_flow_rejects_short_interval(hass, aioclient_mock):
@@ -256,7 +271,7 @@ async def test_options_flow_rejects_short_interval(hass, aioclient_mock):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     with pytest.raises(Exception):  # schema validation (vol.Invalid / InvalidData)
         await hass.config_entries.options.async_configure(
-            result["flow_id"], {**NEW_OPTIONS, CONF_SCAN_INTERVAL: 10}
+            result["flow_id"], as_form({**NEW_OPTIONS, CONF_SCAN_INTERVAL: 10})
         )
 
 
@@ -294,31 +309,33 @@ def _selector(result, key):
     return schema[next(k for k in schema if k == key)]
 
 
-async def test_account_choosers_are_searchable_dropdowns(hass, aioclient_mock):
-    """Pop-up picker with search; 100+ tick boxes made the options screen unwieldy."""
+async def test_account_choosers_are_tick_boxes_in_collapsed_sections(hass, aioclient_mock):
+    """Setup's own accounts page shows tick boxes; options keep them in collapsed sections."""
     mock_server(aioclient_mock)
     result = await submit_user(hass, (await start(hass))["flow_id"])
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_COMMODITY: "$", CONF_CURRENCY: "USD"}
     )
-    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "dropdown"
+    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "list"
     entry = make_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert _selector(result, CONF_ACCOUNTS).config["mode"] == "dropdown"
-    assert _selector(result, CONF_ONLY_ACCOUNTS).config["mode"] == "dropdown"
-    for key in (CONF_ACCOUNTS, CONF_ONLY_ACCOUNTS):
-        assert _selector(result, key).config["multiple"] is True
+    for section_key, field in (("balance_accounts", CONF_ACCOUNTS), ("list_accounts", CONF_ONLY_ACCOUNTS)):
+        sec, sel = section_selector(result, section_key, field)
+        assert sec.options["collapsed"] is True
+        assert (sel.config["mode"], sel.config["multiple"]) == ("list", True)
+    top_level = {str(k) for k in result["data_schema"].schema}
+    assert CONF_ACCOUNTS not in top_level and CONF_ONLY_ACCOUNTS not in top_level
 
 
 async def test_options_outflow_needs_an_account(hass, aioclient_mock):
     mock_server(aioclient_mock)
     entry = make_entry(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    bad = {**NEW_OPTIONS}
+    bad = as_form(NEW_OPTIONS)
     bad.pop(CONF_COST_ACCOUNT)
     result = await hass.config_entries.options.async_configure(result["flow_id"], bad)
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {CONF_COST_ACCOUNT: "cost_account_required"}
-    result = await hass.config_entries.options.async_configure(result["flow_id"], NEW_OPTIONS)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], as_form(NEW_OPTIONS))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_COST_ACCOUNT] == "assets:checking"

@@ -61,13 +61,11 @@
       "init": {
         "title": "hledger options",
         "data": {
-          "accounts": "Balance sensor accounts",
           "scan_interval": "Refresh every",
           "expense_prefix": "Expense account prefix",
           "upcoming_days": "Upcoming window",
           "overdue_days": "Overdue window",
           "hide_tags": "Tag to hide",
-          "only_accounts": "Only list transactions touching these accounts",
           "real_only": "Real postings only",
           "cost_mode": "Measure a transaction's cost as",
           "cost_account": "Account the money leaves",
@@ -78,11 +76,26 @@
           "upcoming_days": "Uncleared transactions from today through this many days ahead. 0 = today only.",
           "overdue_days": "Uncleared transactions before today, going back this many days. 0 = no limit.",
           "hide_tags": "Transactions with any of these tags are left out of the upcoming and overdue lists.",
-          "only_accounts": "Applies to the upcoming and overdue lists. Empty = all.",
           "real_only": "Leave out virtual postings, (…) and […], like hledger's --real.",
           "cost_mode": "Used for each item's cost and the lists' totals.",
           "cost_account": "For \"money leaving an account\": e.g. your checking account. Subaccounts are included; virtual postings aren't counted.",
           "name_tag": "For transactions with no description: use this tag's value as the name, e.g. Recurring. If it's missing too, the first account that isn't under assets is used."
+        },
+        "sections": {
+          "balance_accounts": {
+            "name": "Balance sensor accounts",
+            "description": "Each ticked account becomes a balance sensor, including its subaccounts. Unticking one removes its sensor.",
+            "data": {
+              "accounts": "Accounts"
+            }
+          },
+          "list_accounts": {
+            "name": "Upcoming and overdue: only these accounts",
+            "description": "Applies to the upcoming and overdue lists. Empty = all.",
+            "data": {
+              "only_accounts": "Accounts"
+            }
+          }
         }
       }
     },

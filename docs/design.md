@@ -228,7 +228,7 @@ Duplicate guard: the same URL can't be added twice.
 
 ## Options flow (changeable later)
 
-- Accounts (searchable multi-select picker, as in setup). Deselected accounts' entities are removed from
+- Accounts: tick boxes in a collapsed section (setup shows them on its own page). Deselected accounts' entities are removed from
   the entity registry.
 - Refresh interval: default 5 min, minimum 30 s.
 - Cost measured as: *expense postings* (default) or *money leaving an
