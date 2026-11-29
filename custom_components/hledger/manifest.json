@@ -1,11 +1,15 @@
 {
   "domain": "hledger",
   "name": "hledger",
-  "codeowners": [],
+  "codeowners": [
+    "@ryanmont63"
+  ],
   "config_flow": true,
   "dependencies": [],
+  "documentation": "https://github.com/ryanmont63/hledger-homeassistant",
   "integration_type": "service",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/ryanmont63/hledger-homeassistant/issues",
   "requirements": [],
   "version": "0.1.0"
 }
