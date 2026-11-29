@@ -109,7 +109,9 @@ def capture_transactions() -> None:
     finally:
         proc.terminate()
         proc.wait()
-    (FIXTURES / "transactions_query_1_52.json").write_text(json.dumps(body, indent=1) + "\n")
+    # Keep this machine's paths out of the fixture, as the other fixtures do.
+    text = json.dumps(body, indent=1).replace(str(FIXTURES) + "/", "/journals/")
+    (FIXTURES / "transactions_query_1_52.json").write_text(text + "\n")
 
 
 def capture_cases() -> None:
