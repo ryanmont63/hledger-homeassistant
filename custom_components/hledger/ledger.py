@@ -13,6 +13,7 @@ import logging
 import re
 import shlex
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -395,3 +396,113 @@ def overdue(journal: Journal, today: date, days: int, commodity: str, flt: ListF
         if not t.generated and t.date <= end and (start is None or t.date >= start) and _keep(t, flt)
     ]
     return _item_list(journal, selected, today, commodity, flt, start, end, "overdue window")
+
+
+# --- balance queries (the hledger.balance action) ----------------------------------------
+
+STATUSES = ("cleared", "pending", "unmarked")
+_STATUS_FLAG = {"cleared": "-C", "pending": "-P", "unmarked": "-U"}
+
+
+@dataclass(frozen=True)
+class Query:
+    """One `hledger balance` slice. Each field stands for one hledger flag or query term."""
+
+    end: date  # exclusive, like -e
+    accounts: tuple[str, ...] = ()  # each with its subaccounts; () = every account
+    begin: date | None = None  # inclusive, like -b
+    statuses: frozenset[str] = frozenset(STATUSES)
+    include_tags: tuple[str, ...] = ()  # posting must have every one
+    exclude_tags: tuple[str, ...] = ()  # posting must have none
+    depth: int | None = None
+    real_only: bool = False
+    forecast: bool = False
+
+
+@dataclass(frozen=True)
+class QueryResult:
+    total: Decimal
+    cleared: Decimal
+    pending: Decimal
+    unmarked: Decimal
+    accounts: dict[str, Decimal]  # rows, sorted by name, zero rows left out
+    other: dict[str, Decimal]  # other commodities, zero left out
+
+
+def _folded_match(account: str, selected: list[str]) -> bool:
+    a = account.casefold()
+    return any(a == s or a.startswith(s + ":") for s in selected)
+
+
+def query(journal: Journal, q: Query, commodity: str) -> QueryResult:
+    """What `query_command(q)` prints for the main commodity, computed from the journal.
+
+    hledger's rules: a posting's own date and status win over its transaction's; a
+    posting has its transaction's tags too; account and tag names ignore case.
+    """
+    selected = [a.casefold() for a in q.accounts]
+    include = {t.casefold() for t in q.include_tags}
+    exclude = {t.casefold() for t in q.exclude_tags}
+    statuses = q.statuses or frozenset(STATUSES)
+    parts = dict.fromkeys(STATUSES, ZERO)
+    rows: dict[str, Decimal] = {}
+    other: dict[str, Decimal] = {}
+    for t in journal.transactions:
+        if t.generated and not q.forecast:
+            continue
+        txn_tags = {name.casefold() for name in t.tags}
+        for p in t.postings:
+            if p.date >= q.end or (q.begin is not None and p.date < q.begin):
+                continue
+            if p.status not in statuses or (q.real_only and p.virtual != "no"):
+                continue
+            if selected and not _folded_match(p.account, selected):
+                continue
+            tags = txn_tags | {name.casefold() for name in p.tags}
+            if not include <= tags or exclude & tags:
+                continue
+            row = ":".join(p.account.split(":")[: q.depth]) if q.depth else p.account
+            for c, amount in p.amounts.items():
+                if c == commodity:
+                    rows[row] = rows.get(row, ZERO) + amount
+                    parts[p.status] += amount
+                else:
+                    other[c] = other.get(c, ZERO) + amount
+    return QueryResult(
+        total=sum(parts.values(), ZERO),
+        cleared=parts["cleared"],
+        pending=parts["pending"],
+        unmarked=parts["unmarked"],
+        accounts={a: v for a, v in sorted(rows.items()) if v != 0},
+        other={c: v for c, v in sorted(other.items()) if v != 0},
+    )
+
+
+def query_command(q: Query, auto: bool = False) -> str:
+    """The hledger command that prints the same rows and total as `query(q)`."""
+    args = ["hledger", "bal"]
+    if q.begin is not None:
+        args += ["-b", q.begin.isoformat()]
+    args += ["-e", q.end.isoformat(), "-N"]
+    if q.depth:
+        args += ["--depth", str(q.depth)]
+    statuses = q.statuses or frozenset(STATUSES)
+    if statuses != frozenset(STATUSES):
+        args += [_STATUS_FLAG[s] for s in STATUSES if s in statuses]
+    if q.real_only:
+        args.append("--real")
+    if q.forecast:
+        # hledger-web's own forecast period isn't visible here; the user fills it in.
+        args.append("--forecast=PERIOD")
+    if auto:
+        args.append("--auto")
+    args += [f"tag:^{re.escape(t)}$" for t in q.include_tags]
+    args += [f"not:tag:^{re.escape(t)}$" for t in q.exclude_tags]
+    args += ["^" + re.escape(a) + "(:|$)" for a in q.accounts]
+    return " ".join(args[:2] + [shlex.quote(a) for a in args[2:]])
+
+
+def unknown_accounts(journal: Journal, accounts: Iterable[str]) -> list[str]:
+    """The given accounts that aren't in the journal (parents count), ignoring case."""
+    known = {a.casefold() for a in account_names(journal)}
+    return [a for a in accounts if a.casefold() not in known]

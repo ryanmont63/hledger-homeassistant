@@ -1,0 +1,41 @@
+; Fixture journal for the hledger.balance action (tests/test_query.py).
+; Every expected number comes from real hledger: tests/capture_query_cases.py.
+
+2026-11-01 * Payday  ; bucket:
+    expenses:Food                        $-100.00
+    expenses:pets                         $-50.00
+    assets:check
+
+2026-11-05 Groceries  ; trip:a, extra:1
+    expenses:food:grocery                  $30.00
+    assets:check
+
+2026-11-06 ! Vet
+    expenses:pets                          $20.00  ; date:2026-11-20
+    assets:check
+
+2026-11-07 Mixed
+    * expenses:food                         $5.00
+    ! expenses:pets                         $7.00  ; buckets:
+    assets:check
+
+2026-11-08 Direct  ; trip:b
+    expenses                                $3.00
+    (expenses:virt)                         $4.00
+    assets:check
+
+2026-11-09 * Cafe abroad
+    expenses:food                          12.50 EUR
+    assets:euro
+
+2026-11-25 * Late cleared
+    expenses:food:grocery                  $11.00
+    assets:check
+
+~ monthly from 2026-12-01
+    expenses:rent                         $500.00
+    assets:check
+
+2050-01-01 * Far future
+    expenses:food                       $1,000.00
+    assets:check

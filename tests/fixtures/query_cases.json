@@ -1,0 +1,621 @@
+[
+ {
+  "name": "all_expenses",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-23.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "-70.00"
+ },
+ {
+  "name": "cleared_only",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "statuses": [
+    "cleared"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "-C",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "11.00",
+   "expenses:pets": "-50.00"
+  },
+  "total": "-134.00"
+ },
+ {
+  "name": "pending_only",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "statuses": [
+    "pending"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "-P",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:pets": "27.00"
+  },
+  "total": "27.00"
+ },
+ {
+  "name": "unmarked_only",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "statuses": [
+    "unmarked"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "-U",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:food:grocery": "30.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "37.00"
+ },
+ {
+  "name": "cleared_and_unmarked",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "statuses": [
+    "cleared",
+    "unmarked"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "-C",
+   "-U",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-50.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "-97.00"
+ },
+ {
+  "name": "begin_only",
+  "query": {
+   "end": "2026-11-29",
+   "begin": "2026-11-07",
+   "accounts": [
+    "expenses"
+   ]
+  },
+  "command_args": [
+   "-b",
+   "2026-11-07",
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "11.00",
+   "expenses:pets": "27.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "50.00"
+ },
+ {
+  "name": "begin_and_end",
+  "query": {
+   "end": "2026-11-09",
+   "begin": "2026-11-05",
+   "accounts": [
+    "expenses"
+   ]
+  },
+  "command_args": [
+   "-b",
+   "2026-11-05",
+   "-e",
+   "2026-11-09",
+   "-N",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "30.00",
+   "expenses:pets": "7.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "49.00"
+ },
+ {
+  "name": "posting_date_past_end",
+  "query": {
+   "end": "2026-11-19",
+   "accounts": [
+    "expenses:pets"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-19",
+   "-N",
+   "^expenses:pets(:|$)"
+  ],
+  "rows": {
+   "expenses:pets": "-43.00"
+  },
+  "total": "-43.00"
+ },
+ {
+  "name": "posting_date_after_begin",
+  "query": {
+   "end": "2026-11-29",
+   "begin": "2026-11-15",
+   "accounts": [
+    "expenses:pets"
+   ]
+  },
+  "command_args": [
+   "-b",
+   "2026-11-15",
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses:pets(:|$)"
+  ],
+  "rows": {
+   "expenses:pets": "20.00"
+  },
+  "total": "20.00"
+ },
+ {
+  "name": "include_one_tag",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "include_tags": [
+    "trip"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "tag:^trip$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:food:grocery": "30.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "37.00"
+ },
+ {
+  "name": "include_two_tags",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "include_tags": [
+    "trip",
+    "extra"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "tag:^trip$",
+   "tag:^extra$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:food:grocery": "30.00"
+  },
+  "total": "30.00"
+ },
+ {
+  "name": "exclude_transaction_tag",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "exclude_tags": [
+    "bucket"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "not:tag:^bucket$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "27.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "80.00"
+ },
+ {
+  "name": "exclude_buckets_not_bucket",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "exclude_tags": [
+    "buckets"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "not:tag:^buckets$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-30.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "-77.00"
+ },
+ {
+  "name": "exclude_two_tags",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "exclude_tags": [
+    "bucket",
+    "trip"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "not:tag:^bucket$",
+   "not:tag:^trip$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "11.00",
+   "expenses:pets": "27.00"
+  },
+  "total": "43.00"
+ },
+ {
+  "name": "tag_case",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "include_tags": [
+    "BUCKET"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "tag:^BUCKET$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:Food": "-100.00",
+   "expenses:pets": "-50.00"
+  },
+  "total": "-150.00"
+ },
+ {
+  "name": "account_case",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "EXPENSES:FOOD"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^EXPENSES:FOOD(:|$)"
+  ],
+  "rows": {
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00"
+  },
+  "total": "-54.00"
+ },
+ {
+  "name": "overlapping_accounts",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses",
+    "expenses:food"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses(:|$)",
+   "^expenses:food(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-23.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "-70.00"
+ },
+ {
+  "name": "two_accounts",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses:pets",
+    "assets:check"
+   ]
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "^expenses:pets(:|$)",
+   "^assets:check(:|$)"
+  ],
+  "rows": {
+   "assets:check": "74.00",
+   "expenses:pets": "-23.00"
+  },
+  "total": "51.00"
+ },
+ {
+  "name": "depth_1",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "depth": 1
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "--depth",
+   "1",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "-70.00"
+  },
+  "total": "-70.00"
+ },
+ {
+  "name": "depth_2",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "depth": 2
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "--depth",
+   "2",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "46.00",
+   "expenses:pets": "-23.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "-70.00"
+ },
+ {
+  "name": "real_only",
+  "query": {
+   "end": "2026-11-29",
+   "accounts": [
+    "expenses"
+   ],
+   "real_only": true
+  },
+  "command_args": [
+   "-e",
+   "2026-11-29",
+   "-N",
+   "--real",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "5.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-23.00"
+  },
+  "total": "-74.00"
+ },
+ {
+  "name": "forecast_december",
+  "query": {
+   "end": "2027-01-01",
+   "begin": "2026-12-01",
+   "accounts": [
+    "expenses"
+   ],
+   "forecast": true
+  },
+  "command_args": [
+   "-b",
+   "2026-12-01",
+   "-e",
+   "2027-01-01",
+   "-N",
+   "--forecast=2026-12-01..2027-01-01",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:rent": "500.00"
+  },
+  "total": "500.00"
+ },
+ {
+  "name": "no_forecast_december",
+  "query": {
+   "end": "2027-01-01",
+   "begin": "2026-12-01",
+   "accounts": [
+    "expenses"
+   ]
+  },
+  "command_args": [
+   "-b",
+   "2026-12-01",
+   "-e",
+   "2027-01-01",
+   "-N",
+   "^expenses(:|$)"
+  ],
+  "rows": {},
+  "total": "0"
+ },
+ {
+  "name": "whole_journal_far_future",
+  "query": {
+   "end": "2051-01-01"
+  },
+  "command_args": [
+   "-e",
+   "2051-01-01",
+   "-N"
+  ],
+  "rows": {
+   "assets:check": "-926.00",
+   "expenses": "3.00",
+   "expenses:Food": "-100.00",
+   "expenses:food": "1005.00",
+   "expenses:food:grocery": "41.00",
+   "expenses:pets": "-23.00",
+   "expenses:virt": "4.00"
+  },
+  "total": "4.00"
+ },
+ {
+  "name": "bridge_spent",
+  "query": {
+   "end": "2026-11-29",
+   "begin": "2026-11-20",
+   "accounts": [
+    "expenses"
+   ],
+   "statuses": [
+    "cleared",
+    "unmarked"
+   ],
+   "exclude_tags": [
+    "bucket"
+   ],
+   "depth": 2
+  },
+  "command_args": [
+   "-b",
+   "2026-11-20",
+   "-e",
+   "2026-11-29",
+   "-N",
+   "--depth",
+   "2",
+   "-C",
+   "-U",
+   "not:tag:^bucket$",
+   "^expenses(:|$)"
+  ],
+  "rows": {
+   "expenses:food": "11.00"
+  },
+  "total": "11.00"
+ }
+]
