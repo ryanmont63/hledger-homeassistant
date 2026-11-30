@@ -45,3 +45,4 @@ REQUEST_TIMEOUT = 30  # seconds
 
 # The hledger.balance action
 SERVICE_BALANCE = "balance"
+CARD_URL = "/hledger_static/hledger-budget-card.js"
