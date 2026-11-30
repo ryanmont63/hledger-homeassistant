@@ -310,7 +310,11 @@ All of these are tested against a real (test) Home Assistant.
 
 ## Budget card
 
-The integration ships a dashboard card, `custom:hledger-budget-card`. It shows a month's budget as bars:
+The integration ships a dashboard card, `custom:hledger-budget-card`. It shows a month's budget as bars.
+
+![Budget card showing a June budget with $702 left and eight categories](docs/images/budget-card.png)
+
+It has:
 - a header with how much is left (or over) across all categories, spent of goal, and days left;
 - one row per category with "$X left of $goal" and a bar. The bar is green normally, orange from 90% spent, and red once over.
 
