@@ -10,6 +10,7 @@ import {
   daysLeftInMonth,
   buildModel,
   renderHTML,
+  needsRender,
 } from "../../custom_components/hledger/frontend/hledger-budget-card.js";
 
 const CFG = { goal_attribute: "goal", spent_attribute: "spent" };
@@ -168,4 +169,41 @@ test("renderHTML", () => {
   assert.ok(html.includes("unavailable"));
   assert.ok(html.includes("&lt;b&gt;&amp;&quot;"));
   assert.ok(!html.includes("<b>"));
+});
+
+test("validateConfig: cleared editor fields fall back to defaults", () => {
+  const c = validateConfig({
+    categories: [{ entity: "sensor.a" }],
+    warn_at: undefined,
+    show_pace: undefined,
+    goal_attribute: "",
+    spent_attribute: "",
+  });
+  assert.equal(c.warn_at, 90);
+  assert.equal(c.show_pace, true);
+  assert.equal(c.goal_attribute, "goal");
+  assert.equal(c.spent_attribute, "spent");
+  assert.equal(validateConfig({ categories: [{ entity: "sensor.a" }], warn_at: "75", show_pace: false }).warn_at, 75);
+  assert.equal(validateConfig({ categories: [{ entity: "sensor.a" }], show_pace: false }).show_pace, false);
+});
+
+test("needsRender: entity change, or a new hour even with no entity change", () => {
+  const a = { state: "1" };
+  const states = { "sensor.a": a };
+  const ten = new Date(2026, 10, 30, 10, 5);
+  const seen = { states: { "sensor.a": a }, stamp: ten };
+  assert.equal(needsRender(null, states, ["sensor.a"], ten), true);
+  assert.equal(needsRender(seen, states, ["sensor.a"], new Date(2026, 10, 30, 10, 59)), false);
+  assert.equal(needsRender(seen, { "sensor.a": { state: "1" } }, ["sensor.a"], ten), true);
+  assert.equal(needsRender(seen, states, ["sensor.a"], new Date(2026, 10, 30, 11, 0)), true);
+  assert.equal(needsRender(seen, states, ["sensor.a"], new Date(2026, 11, 1, 10, 0)), true);
+});
+
+test("all rows unavailable: header says unavailable, not $0 left", () => {
+  const m = buildModel(validateConfig({ categories: [{ entity: "sensor.gone" }] }), fakeHass(), NOV30);
+  assert.equal(m.available, false);
+  const html = renderHTML(m, (n) => formatMoney(n, "en-US", "USD"));
+  assert.ok(!html.includes("$0.00"), html);
+  assert.ok(html.includes("unavailable"));
+  assert.equal(buildModel(validateConfig({ categories: cats }), fakeHass(), NOV30).available, true);
 });

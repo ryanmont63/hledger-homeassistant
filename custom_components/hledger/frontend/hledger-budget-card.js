@@ -17,12 +17,15 @@ export function validateConfig(config) {
       );
     }
   });
+  // The visual editor can leave a cleared field as "" or undefined, so
+  // defaults are applied per key rather than by spreading over them.
+  const warnAt = Number(config.warn_at);
   return {
-    show_pace: true,
-    warn_at: 90,
-    goal_attribute: "goal",
-    spent_attribute: "spent",
     ...config,
+    show_pace: config.show_pace ?? true,
+    warn_at: config.warn_at !== "" && config.warn_at != null && Number.isFinite(warnAt) ? warnAt : 90,
+    goal_attribute: config.goal_attribute || "goal",
+    spent_attribute: config.spent_attribute || "spent",
   };
 }
 
@@ -95,6 +98,20 @@ export function daysLeftInMonth(now) {
   return daysInMonth(now) - now.getDate() + 1;
 }
 
+// Re-render when a referenced entity's state object changed, or when the local
+// hour changed (days left, the pace tick and the default title depend on time).
+export function needsRender(seen, states, ids, now) {
+  if (!seen) return true;
+  if (ids.some((id) => seen.states[id] !== states[id])) return true;
+  const s = seen.stamp;
+  return (
+    s.getFullYear() !== now.getFullYear() ||
+    s.getMonth() !== now.getMonth() ||
+    s.getDate() !== now.getDate() ||
+    s.getHours() !== now.getHours()
+  );
+}
+
 export function buildModel(config, hass, now) {
   const states = hass.states;
   const rows = config.categories.map((item) => {
@@ -117,6 +134,7 @@ export function buildModel(config, hass, now) {
     goal,
     spent,
     left: goal - spent,
+    available: live.length > 0,
     percent: fillPercent(goal, spent),
     color: barColor(goal, spent, config.warn_at),
     daysLeft: daysEntity && usable(daysEntity) && Number.isFinite(daysState) ? daysState : daysLeftInMonth(now),
@@ -150,11 +168,11 @@ export function renderHTML(model, fmt) {
     <div class="head">
       <div>
         <div class="muted">${esc(model.title)}</div>
-        <div class="big">${leftText(model.left, fmt)}</div>
+        <div class="big">${model.available ? leftText(model.left, fmt) : `<span class="muted big">unavailable</span>`}</div>
       </div>
-      <div class="muted right">${esc(fmt(model.spent))} of ${esc(fmt(model.goal))}<br>${days}</div>
+      <div class="muted right">${model.available ? `${esc(fmt(model.spent))} of ${esc(fmt(model.goal))}<br>` : ""}${days}</div>
     </div>
-    ${barHTML(model.percent, model.color, model.pace, "total")}`;
+    ${barHTML(model.percent, model.available ? model.color : null, model.pace, "total")}`;
   const rows = model.rows
     .map((r) => {
       const amount = r.available
@@ -197,9 +215,7 @@ if (typeof customElements !== "undefined" && !customElements.get("hledger-budget
     set hass(hass) {
       this._hass = hass;
       if (!this._config) return;
-      const ids = this._entityIds();
-      const changed = !this._seen || ids.some((id) => this._seen[id] !== hass.states[id]);
-      if (changed) this._render();
+      if (needsRender(this._seen, hass.states, this._entityIds(), new Date())) this._render();
     }
 
     _entityIds() {
@@ -211,7 +227,11 @@ if (typeof customElements !== "undefined" && !customElements.get("hledger-budget
 
     _render() {
       const hass = this._hass;
-      this._seen = Object.fromEntries(this._entityIds().map((id) => [id, hass.states[id]]));
+      const now = new Date();
+      this._seen = {
+        states: Object.fromEntries(this._entityIds().map((id) => [id, hass.states[id]])),
+        stamp: now,
+      };
       if (!this.shadowRoot) {
         this.attachShadow({ mode: "open" });
         this.shadowRoot.addEventListener("click", (ev) => {
@@ -228,7 +248,7 @@ if (typeof customElements !== "undefined" && !customElements.get("hledger-budget
       }
       const lang = hass.locale?.language ?? "en";
       const fmt = (n) => formatMoney(n, lang, hass.config?.currency);
-      const model = buildModel(this._config, hass, new Date());
+      const model = buildModel(this._config, hass, now);
       this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${renderHTML(model, fmt)}</ha-card>`;
     }
 
