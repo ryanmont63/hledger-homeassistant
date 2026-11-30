@@ -8,6 +8,8 @@ import {
   barColor,
   paceFraction,
   daysLeftInMonth,
+  buildModel,
+  renderHTML,
 } from "../../custom_components/hledger/frontend/hledger-budget-card.js";
 
 const CFG = { goal_attribute: "goal", spent_attribute: "spent" };
@@ -109,4 +111,61 @@ test("paceFraction", () => {
   assert.equal(paceFraction(new Date(2026, 10, 16, 0)), 0.5);
   const p = paceFraction(new Date(2026, 10, 30, 23, 59));
   assert.ok(p > 0.99 && p < 1, String(p));
+});
+
+const fakeHass = (extra = {}) => ({
+  locale: { language: "en-US" },
+  config: { currency: "USD" },
+  states: {
+    "sensor.rent": { state: "31.07", attributes: { goal: 1379.96, spent: 1348.89, friendly_name: "Rent" } },
+    "sensor.food": { state: "-13.26", attributes: { goal: 560.38, spent: 573.64, friendly_name: "Food" } },
+    ...extra,
+  },
+});
+const NOV30 = new Date(2026, 10, 30, 12);
+const cats = [{ entity: "sensor.rent" }, { entity: "sensor.food" }, { entity: "sensor.gone" }];
+
+test("buildModel sums available rows", () => {
+  const m = buildModel(validateConfig({ categories: cats }), fakeHass(), NOV30);
+  assert.equal(m.rows.length, 3);
+  close(m.goal, 1940.34);
+  close(m.spent, 1922.53);
+  close(m.left, 1940.34 - 1922.53);
+  assert.equal(m.daysLeft, 1);
+  assert.equal(m.title, "November budget");
+  assert.equal(m.rows[1].color, "error");
+  assert.equal(m.rows[1].percent, 100);
+  assert.equal(m.rows[2].available, false);
+  assert.ok(m.pace > 0.95 && m.pace < 1);
+});
+
+test("buildModel days_left entity, with fallback", () => {
+  const cfg = validateConfig({ categories: cats, days_left: "sensor.d" });
+  assert.equal(buildModel(cfg, fakeHass({ "sensor.d": { state: "5", attributes: {} } }), NOV30).daysLeft, 5);
+  assert.equal(
+    buildModel(cfg, fakeHass({ "sensor.d": { state: "unavailable", attributes: {} } }), NOV30).daysLeft,
+    1,
+  );
+});
+
+test("buildModel show_pace false and custom title", () => {
+  const m = buildModel(validateConfig({ categories: cats, show_pace: false, title: "Budget" }), fakeHass(), NOV30);
+  assert.equal(m.pace, null);
+  assert.equal(m.title, "Budget");
+});
+
+test("renderHTML", () => {
+  const hass = fakeHass({ "sensor.evil": { state: "1", attributes: { goal: 10, spent: 1 } } });
+  const m = buildModel(
+    validateConfig({ categories: [...cats, { entity: "sensor.evil", name: '<b>&"' }] }),
+    hass,
+    NOV30,
+  );
+  const html = renderHTML(m, (n) => formatMoney(n, "en-US", "USD"));
+  assert.ok(html.includes('data-entity="sensor.rent"'));
+  assert.ok(html.includes("$13.26 over"));
+  assert.ok(html.includes("$31.07 left"));
+  assert.ok(html.includes("unavailable"));
+  assert.ok(html.includes("&lt;b&gt;&amp;&quot;"));
+  assert.ok(!html.includes("<b>"));
 });

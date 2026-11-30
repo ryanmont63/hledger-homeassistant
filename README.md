@@ -308,12 +308,47 @@ All of these are tested against a real (test) Home Assistant.
   - spending this month with a utility meter. Caveat: a utility meter only
     sees changes after it was created, so back-dated edits aren't reflected.
 
+## Budget card
+
+The integration ships a dashboard card, `custom:hledger-budget-card`. It shows a month's budget as bars:
+- a header with how much is left (or over) across all categories, spent of goal, and days left;
+- one row per category with "$X left of $goal" and a bar. The bar is green normally, orange from 90% spent, and red once over.
+
+A thin tick on every bar marks how far through the month you are. Spending to the right of it is ahead of pace. Tap a row to open that sensor's details.
+
+The card only displays numbers. It reads the goal and spent amounts from whatever sensors you point it at, for example template sensors built with the `hledger.balance` action. Each category is either:
+- one entity whose attributes hold the goal and the amount spent; or
+- two entities whose states are the goal and the amount spent.
+
+The header is always the sum of the categories.
+
+```yaml
+type: custom:hledger-budget-card
+title: November budget              # optional; default "<month> budget"
+days_left: sensor.budget_days_left  # optional; default = days left in the calendar month
+show_pace: true                     # optional, default true
+warn_at: 90                         # optional, % of goal where bars turn orange
+goal_attribute: goal                # optional, default "goal"
+spent_attribute: spent              # optional, default "spent"
+categories:
+  - entity: sensor.budget_rent      # goal/spent from its attributes
+    name: Rent                      # optional; default = friendly name
+  - name: Fun                       # or two entities whose states are the numbers
+    goal: input_number.fun_goal
+    spent: sensor.fun_spent
+```
+
+Unavailable sensors show "unavailable" on their row and are left out of the header.
+
+The card loads automatically on every dashboard once at least one hledger journal is configured. Without one, copy `custom_components/hledger/frontend/hledger-budget-card.js` to `/config/www/` and add `/local/hledger-budget-card.js` as a JavaScript module under Settings → Dashboards → Resources.
+
 ## Development
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt
 .venv/bin/pytest
+node --test tests/js/   # budget card
 ```
 
 Tests that start a real hledger-web are skipped if `hledger-web` isn't

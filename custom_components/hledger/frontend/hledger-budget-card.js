@@ -94,3 +94,180 @@ export function paceFraction(now) {
 export function daysLeftInMonth(now) {
   return daysInMonth(now) - now.getDate() + 1;
 }
+
+export function buildModel(config, hass, now) {
+  const states = hass.states;
+  const rows = config.categories.map((item) => {
+    const row = resolveRow(item, states, config);
+    if (!row.available) return { ...row, percent: 0, color: null };
+    return {
+      ...row,
+      percent: fillPercent(row.goal, row.spent),
+      color: barColor(row.goal, row.spent, config.warn_at),
+    };
+  });
+  const live = rows.filter((r) => r.available);
+  const goal = live.reduce((sum, r) => sum + r.goal, 0);
+  const spent = live.reduce((sum, r) => sum + r.spent, 0);
+  const daysEntity = config.days_left ? states[config.days_left] : undefined;
+  const daysState = daysEntity ? Number(daysEntity.state) : NaN;
+  const lang = hass.locale?.language ?? "en";
+  return {
+    title: config.title || `${now.toLocaleString(lang, { month: "long" })} budget`,
+    goal,
+    spent,
+    left: goal - spent,
+    percent: fillPercent(goal, spent),
+    color: barColor(goal, spent, config.warn_at),
+    daysLeft: daysEntity && usable(daysEntity) && Number.isFinite(daysState) ? daysState : daysLeftInMonth(now),
+    pace: config.show_pace ? paceFraction(now) : null,
+    rows,
+  };
+}
+
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+function leftText(left, fmt) {
+  return left < -0.005
+    ? `<span class="over">${esc(fmt(left))} over</span>`
+    : `${esc(fmt(left))} left`;
+}
+
+const FALLBACK = { success: "#43a047", warning: "#ffa600", error: "#db4437" };
+
+function barHTML(percent, color, pace, cls) {
+  const fill = color
+    ? `<div class="fill" style="width:${percent.toFixed(1)}%;background:var(--${color}-color, ${FALLBACK[color]})"></div>`
+    : "";
+  const tick = pace === null ? "" : `<div class="tick" style="left:${(pace * 100).toFixed(1)}%"></div>`;
+  return `<div class="bar ${cls}">${fill}${tick}</div>`;
+}
+
+export function renderHTML(model, fmt) {
+  const days = model.daysLeft === 1 ? "1 day left" : `${esc(model.daysLeft)} days left`;
+  const header = `
+    <div class="head">
+      <div>
+        <div class="muted">${esc(model.title)}</div>
+        <div class="big">${leftText(model.left, fmt)}</div>
+      </div>
+      <div class="muted right">${esc(fmt(model.spent))} of ${esc(fmt(model.goal))}<br>${days}</div>
+    </div>
+    ${barHTML(model.percent, model.color, model.pace, "total")}`;
+  const rows = model.rows
+    .map((r) => {
+      const amount = r.available
+        ? `${leftText(r.left, fmt)} <span class="muted">of ${esc(fmt(r.goal))}</span>`
+        : `<span class="muted">unavailable</span>`;
+      return `
+    <div class="row" data-entity="${esc(r.entityId)}">
+      <div class="line"><span>${esc(r.name)}</span><span>${amount}</span></div>
+      ${barHTML(r.percent, r.color, model.pace, "")}
+    </div>`;
+    })
+    .join("");
+  return header + rows;
+}
+
+const STYLE = `
+  ha-card { padding: 16px; color: var(--primary-text-color, #212121); }
+  .muted { color: var(--secondary-text-color, #727272); font-size: 12px; }
+  .right { text-align: right; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .big { font-size: 28px; font-weight: 500; line-height: 1.3; }
+  .over { color: var(--error-color, #db4437); }
+  .bar { position: relative; height: 6px; border-radius: 6px; background: var(--divider-color, rgba(127,127,127,.25)); }
+  .bar.total { height: 10px; border-radius: 10px; margin: 10px 0 14px; }
+  .fill { height: 100%; border-radius: inherit; }
+  .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px;
+          background: var(--primary-text-color, #212121); opacity: .45; }
+  .row { margin: 10px 0; cursor: pointer; }
+  .row .line { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; gap: 8px; }
+`;
+
+if (typeof customElements !== "undefined" && !customElements.get("hledger-budget-card")) {
+  class HledgerBudgetCard extends HTMLElement {
+    setConfig(config) {
+      this._config = validateConfig(config);
+      this._seen = null;
+      if (this._hass) this._render();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      if (!this._config) return;
+      const ids = this._entityIds();
+      const changed = !this._seen || ids.some((id) => this._seen[id] !== hass.states[id]);
+      if (changed) this._render();
+    }
+
+    _entityIds() {
+      const c = this._config;
+      const ids = c.categories.flatMap((i) => (i.entity ? [i.entity] : [i.goal, i.spent]));
+      if (c.days_left) ids.push(c.days_left);
+      return ids;
+    }
+
+    _render() {
+      const hass = this._hass;
+      this._seen = Object.fromEntries(this._entityIds().map((id) => [id, hass.states[id]]));
+      if (!this.shadowRoot) {
+        this.attachShadow({ mode: "open" });
+        this.shadowRoot.addEventListener("click", (ev) => {
+          const row = ev.composedPath().find((el) => el.dataset?.entity);
+          if (!row) return;
+          this.dispatchEvent(
+            new CustomEvent("hass-more-info", {
+              bubbles: true,
+              composed: true,
+              detail: { entityId: row.dataset.entity },
+            }),
+          );
+        });
+      }
+      const lang = hass.locale?.language ?? "en";
+      const fmt = (n) => formatMoney(n, lang, hass.config?.currency);
+      const model = buildModel(this._config, hass, new Date());
+      this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${renderHTML(model, fmt)}</ha-card>`;
+    }
+
+    getCardSize() {
+      return 2 + (this._config?.categories.length ?? 0);
+    }
+
+    static getStubConfig(hass) {
+      const found = Object.keys(hass?.states ?? {})
+        .filter((id) => id.startsWith("sensor."))
+        .filter((id) => {
+          const a = hass.states[id].attributes ?? {};
+          return "goal" in a && "spent" in a;
+        })
+        .slice(0, 3)
+        .map((entity) => ({ entity }));
+      return { categories: found.length ? found : [{ entity: "sensor.example" }] };
+    }
+
+    static getConfigForm() {
+      return {
+        schema: [
+          { name: "title", selector: { text: {} } },
+          { name: "days_left", selector: { entity: { domain: "sensor" } } },
+          { name: "show_pace", selector: { boolean: {} } },
+          { name: "warn_at", selector: { number: { min: 1, max: 100, mode: "box", unit_of_measurement: "%" } } },
+          { name: "goal_attribute", selector: { text: {} } },
+          { name: "spent_attribute", selector: { text: {} } },
+        ],
+      };
+    }
+  }
+
+  customElements.define("hledger-budget-card", HledgerBudgetCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "hledger-budget-card",
+    name: "hledger budget",
+    description: "Monthly budget: left vs goal per category",
+    preview: true,
+  });
+}
